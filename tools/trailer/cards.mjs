@@ -1,5 +1,6 @@
 // The words, in the look of the game's own logo. They have the screen to themselves, between the clips.
-// node tools/trailer/cards.mjs    ->  out/card-<name>/0000.png ... (they slam in, then stand still) and out/frame-<name>.png
+// node tools/trailer/cards.mjs    ->  out/card-<name>/0000.png ... (they slam in, then stand still), out/frame-<name>.png
+// and the cover, out/cover.jpg
 import fs from 'node:fs';
 import { OUT, ROOT, launch } from './common.mjs';
 import { DESK, PAIR, PHONE } from './edit.mjs';
@@ -74,6 +75,18 @@ for (const [name, [big, small]] of Object.entries(PAIR)) {
   <div class="frame"><h2 style="left:${DESK.x}px;width:${DESK.w}px;top:62px"><p style="font-size:92px">${big}</p>
   <p style="font-size:42px;color:#fff4dc;text-shadow:0 4px 0 #140b26;margin-top:14px">${small}</p></h2></div>`);
   await page.screenshot({ path: `${OUT}/frame-${name}.png`, omitBackground: true });
+}
+// The cover: one picture of the shot "cover" and the logo. The bottom right corner stays free: video sites put the length
+// of the video there.
+const COVER = `${OUT}/cover/00042.jpg`;
+if (fs.existsSync(COVER)) {
+  await show(`<style>.cover{position:absolute;inset:0;background:linear-gradient(#140b2600 52%,#140b26d9),url(data:image/jpeg;base64,${fs.readFileSync(COVER).toString('base64')})}
+    .cover .words{position:absolute;left:0;right:0;bottom:38px}
+    .cover p{text-shadow:0 7px 0 #ff6a2b,0 14px 0 #b53409,0 24px 0 #140b26,0 0 40px #140b26,0 0 40px #140b26}</style>
+    <div class="cover"><div class="words"><p style="font-size:190px;line-height:.9">MONSTER</p>
+    <p class="big" style="font-size:262px;line-height:.92">${letters('MIX-UP')}</p></div></div>`);
+  await page.screenshot({ path: `${OUT}/cover.jpg`, quality: 92 });
+  console.log('wrote out/cover.jpg');
 }
 await browser.close();
 console.log(`cards: ${Object.keys(CARDS).join(' ')} (${mixes.toLocaleString('en')} mixes)`);

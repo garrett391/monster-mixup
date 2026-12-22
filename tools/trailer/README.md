@@ -29,7 +29,8 @@ node tools/trailer/compose.mjs
 ```
 
 The results are `tools/trailer/out/trailer.mp4` (1080p, 60 pictures a second) and `trailer-mobile.mp4` (720p, small enough
-to send). Git ignores that folder. `node tools/trailer/sheet.mjs <shot>` tiles a shot into one picture to look it over.
+to send), and `cover.jpg`, the picture for the front of the video (the `cover` shot with the logo on it). Git ignores
+that folder. `node tools/trailer/sheet.mjs <shot>` tiles a shot into one picture to look it over.
 
 ## Changing it
 

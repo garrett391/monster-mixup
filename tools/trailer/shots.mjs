@@ -123,6 +123,31 @@ const roar = (name, who, against, o) => () =>
     await act(d, 2.4);
   });
 
+// A picture for the front of the video (cards.mjs puts the logo on it): the laser hits while the other is still drawing
+// breath, seen from closer by than in the game, and nobody flinches.
+const cover = (name, a, b, o) => () =>
+  one(name, async (d) => {
+    await arena(d, CAST[a], CAST[b], o);
+    await ready(d, { x: [-2.15, 2.15], meter: [100, 100] });
+    await d.run((view) => {
+      const s = document.createElement('style');
+      s.textContent = '#hud,#pads{visibility:hidden}';
+      document.head.append(s);
+      const { stage, state } = window.game;
+      for (const f of state.match.f) f.take = () => false;
+      stage.track = () => {
+        Object.assign(stage.view, view, { sx: 0, sy: 0 });
+        stage.aim();
+      };
+    }, o.view);
+    d.film = true;
+    d.mark('in');
+    await act(d, 2.2, [
+      [0.1, 'KeyT'],
+      [0.4, 'KeyI'],
+    ]);
+  });
+
 const shots = {
   // Four choices turn a dragon into a Laser Shark Hydra, at the pace of somebody showing it to a friend: 1.5 s each. The
   // last one comes 1.5 s before the music drops, which is when the laser goes off.
@@ -402,6 +427,8 @@ const shots = {
       service.close();
     }
   },
+
+  cover: cover('cover', 'shark', 'lava', { place: 'night', city: 51, view: { x: 0.08, y: 1.68, d: 7.1, yaw: -0.3 } }),
 
   // The end card: the title screen, with the address where the buttons are.
   async title() {
