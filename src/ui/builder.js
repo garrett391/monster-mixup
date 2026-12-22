@@ -22,7 +22,14 @@ export class Builder {
     Object.assign(this, o);
     this.root = root;
     this.tab = 'mons';
-    this.nameBox = el('input', { class: 'name', maxlength: 22, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Monster name', enterkeyhint: 'done' });
+    this.nameBox = el('input', {
+      class: 'name',
+      maxlength: 22,
+      spellcheck: 'false',
+      autocomplete: 'off',
+      'aria-label': 'Monster name',
+      enterkeyhint: 'done',
+    });
     this.nameBox.addEventListener('input', () => {
       this.r.called = this.nameBox.value.trim() || undefined;
       this.fitName();
@@ -40,13 +47,28 @@ export class Builder {
       this.bars.append(el('div', { class: `stat ${icon}`, 'aria-label': label }, pic('', icon), el('b', {}, this.fill[k])));
     }
     this.keepBtn = this.round('heart', 'Keep this monster', () => this.keep());
-    this.top = el('header', {}, this.round('back', 'Back', () => (this.sound.play('back'), this.onback())), el('div', { class: 'plate' }, this.who, this.nameBox), this.keepBtn);
-    this.dice = el('button', { class: 'dice', 'aria-label': 'Surprise me', onclick: () => this.surprise() }, pic('', 'dice'), el('em', { text: 'SURPRISE!' }));
+    this.top = el(
+      'header',
+      {},
+      this.round('back', 'Back', () => (this.sound.play('back'), this.onback())),
+      el('div', { class: 'plate' }, this.who, this.nameBox),
+      this.keepBtn
+    );
+    this.dice = el(
+      'button',
+      { class: 'dice', 'aria-label': 'Surprise me', onclick: () => this.surprise() },
+      pic('', 'dice'),
+      el('em', { text: 'SURPRISE!' })
+    );
     this.tabs = el('nav', { class: 'tabs' });
     this.grid = el('div', { class: 'grid' });
     this.extra = el('div', { class: 'extra' });
     this.go = el('button', { class: 'go', onclick: () => (this.sound.play('go'), this.onready(this.r)) });
-    root.append(this.top, el('div', { class: 'show' }, this.bars, this.dice), el('section', { class: 'work' }, this.tabs, this.grid, el('footer', {}, this.extra, this.go)));
+    root.append(
+      this.top,
+      el('div', { class: 'show' }, this.bars, this.dice),
+      el('section', { class: 'work' }, this.tabs, this.grid, el('footer', {}, this.extra, this.go))
+    );
     // spin the monster with a finger
     const show = root.querySelector('.show');
     let last = null;
@@ -87,17 +109,46 @@ export class Builder {
   choices(o) {
     const row = (list, now, fn, cls) => {
       const box = el('div', { class: `chips ${cls}` });
-      for (const [k, label, icon] of list) box.append(el('button', { class: 'chip', 'aria-pressed': String(k === now), 'aria-label': label, 'data-k': k, onclick: () => (this.sound.play('click'), box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k))), fn(k)) }, icon ? pic('', icon) : label));
+      for (const [k, label, icon] of list)
+        box.append(
+          el(
+            'button',
+            {
+              class: 'chip',
+              'aria-pressed': String(k === now),
+              'aria-label': label,
+              'data-k': k,
+              onclick: () => (
+                this.sound.play('click'),
+                box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k))),
+                fn(k)
+              ),
+            },
+            icon ? pic('', icon) : label
+          )
+        );
       return box;
     };
     if (o.computer) this.extra.append(row(LEVELS, save.get('level'), (k) => save.set('level', k), 'levels'));
-    this.extra.append(row(PLACES.map((k) => [k, k, k]), save.get('arena'), (k) => (save.set('arena', k), this.onarena(k)), 'places'));
+    this.extra.append(
+      row(
+        PLACES.map((k) => [k, k, k]),
+        save.get('arena'),
+        (k) => (save.set('arena', k), this.onarena(k)),
+        'places'
+      )
+    );
   }
 
   drawTabs() {
     this.tabs.replaceChildren();
     const add = (k, label, picture) => {
-      const b = el('button', { class: 'tab', 'aria-pressed': String(this.tab === k), 'data-k': k, onclick: () => this.pickTab(k) }, picture, el('span', { text: label }));
+      const b = el(
+        'button',
+        { class: 'tab', 'aria-pressed': String(this.tab === k), 'data-k': k, onclick: () => this.pickTab(k) },
+        picture,
+        el('span', { text: label })
+      );
       this.tabs.append(b);
     };
     add('mons', 'Monsters', pic('preset', '0'));
@@ -115,7 +166,12 @@ export class Builder {
   }
 
   cell(picture, label, on, fn, more) {
-    return el('div', { class: 'cell' }, el('button', { class: 'card', 'aria-pressed': String(on), onclick: fn }, picture, el('span', { text: label })), more);
+    return el(
+      'div',
+      { class: 'cell' },
+      el('button', { class: 'card', 'aria-pressed': String(on), onclick: fn }, picture, el('span', { text: label })),
+      more
+    );
   }
 
   drawGrid() {
@@ -125,7 +181,12 @@ export class Builder {
     if (tab === 'mons') {
       for (const m of save.mine()) {
         const art = el('span', { class: 'pic mine', style: m.pic ? `background-image:url(${m.pic});background-size:cover` : '' });
-        const bin = el('button', { class: 'bin', 'aria-label': 'Forget this monster', html: ICON.trash, onclick: () => (this.sound.play('back'), save.drop(m.id), this.drawGrid()) });
+        const bin = el('button', {
+          class: 'bin',
+          'aria-label': 'Forget this monster',
+          html: ICON.trash,
+          onclick: () => (this.sound.play('back'), save.drop(m.id), this.drawGrid()),
+        });
         grid.append(this.cell(art, m.called || title(m), false, () => this.take(m), bin));
       }
       PRESETS.forEach((p, i) => grid.append(this.cell(pic('preset', String(i)), title(p), false, () => this.take(p))));
@@ -133,7 +194,14 @@ export class Builder {
     }
     if (tab === 'stars') {
       const left = 3 - Object.values(r.stars).reduce((a, b) => a + b, 0);
-      grid.append(el('p', { class: 'left' }, Array.from({ length: 3 }, (_, i) => el('i', { class: i < left ? 'on' : '', html: ICON.star })), el('span', { text: left ? 'Stars to give' : 'All given!' })));
+      grid.append(
+        el(
+          'p',
+          { class: 'left' },
+          Array.from({ length: 3 }, (_, i) => el('i', { class: i < left ? 'on' : '', html: ICON.star })),
+          el('span', { text: left ? 'Stars to give' : 'All given!' })
+        )
+      );
       for (const [k, icon, label] of STATS) {
         const n = r.stars[k];
         const step = (d) => () => {
@@ -143,11 +211,22 @@ export class Builder {
           this.drawGrid();
           this.room.show(this.r, d > 0 ? { s: 'arms', f: 'back', t: 'secret', p: 'power' }[k] : 'quiet');
         };
-        grid.append(el('div', { class: `give ${icon}` }, pic('', icon), el('span', { text: label }), el('button', { class: 'round less', 'aria-label': `Less ${label}`, disabled: n <= 0, text: '−', onclick: step(-1) }), el('b', { html: ICON.star.repeat(n) }), el('button', { class: 'round more', 'aria-label': `More ${label}`, disabled: left <= 0, text: '+', onclick: step(1) })));
+        grid.append(
+          el(
+            'div',
+            { class: `give ${icon}` },
+            pic('', icon),
+            el('span', { text: label }),
+            el('button', { class: 'round less', 'aria-label': `Less ${label}`, disabled: n <= 0, text: '−', onclick: step(-1) }),
+            el('b', { html: ICON.star.repeat(n) }),
+            el('button', { class: 'round more', 'aria-label': `More ${label}`, disabled: left <= 0, text: '+', onclick: step(1) })
+          )
+        );
       }
       return;
     }
-    for (const [k, p] of Object.entries(PARTS[tab])) grid.append(this.cell(pic(tab, k), p.name, String(r[tab]) === k, () => this.choose(tab, k)));
+    for (const [k, p] of Object.entries(PARTS[tab]))
+      grid.append(this.cell(pic(tab, k), p.name, String(r[tab]) === k, () => this.choose(tab, k)));
   }
 
   choose(part, k) {

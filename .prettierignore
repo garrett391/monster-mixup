@@ -1,0 +1,7 @@
+node_modules
+dist
+shots
+assets
+src/core/sounds.json
+src/ui/parts.json
+package-lock.json

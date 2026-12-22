@@ -81,7 +81,7 @@ export class Match {
     this[this.phase]?.(real);
     stage.update(dt);
     this.post.mix.uniforms.uPunch.value *= Math.exp(-dt * 9);
-    if (a.stop > 5 || b.stop > 5) this.post.mix.uniforms.uPunch.value = 0.8;
+    if ((a.stop > 5 || b.stop > 5) && !stage.calm) this.post.mix.uniforms.uPunch.value = 0.8;
     void sound;
   }
 
@@ -180,7 +180,7 @@ export class Match {
     this.loser = this.winner === a ? b : a;
     if (how === 'ko') {
       this.slow = 0.22;
-      this.post.mix.uniforms.uPunch.value = 1.4;
+      if (!this.stage.calm) this.post.mix.uniforms.uPunch.value = 1.4;
       this.sound.say('hit_big', 1, this.loser.x);
       this.sound.hush();
       this.arsenal.clear();
@@ -223,7 +223,19 @@ export class Match {
         this.stage.fx.shake = Math.max(this.stage.fx.shake, 0.5);
       });
       this.tell('cheer', { who: w.id, over: w.wins >= 2, perfect: this.perfect });
-      if (w.wins >= 2) this.later(0.9, () => this.sound.say(this.perfect ? 'say_flawless_victory' : this.players === 1 ? (w.id === 0 ? 'say_you_win' : 'say_winner') : 'say_winner', 1));
+      if (w.wins >= 2)
+        this.later(0.9, () =>
+          this.sound.say(
+            this.perfect
+              ? 'say_flawless_victory'
+              : this.players === 1
+                ? w.id === 0
+                  ? 'say_you_win'
+                  : 'say_winner'
+                : 'say_winner',
+            1
+          )
+        );
     }
     const tall = this.stage.cam.aspect < 1 ? 1.3 : 1;
     this.frame(dt, { x: w.x + w.dir * 0.4, y: 2.0, d: 6.9 * tall, yaw: w.dir * 0.3, speed: 2.4 });
@@ -248,7 +260,13 @@ export class Match {
   rest(dt) {
     const w = this.winner;
     const tall = Math.max(1, 0.98 / this.stage.cam.aspect);
-    this.frame(dt, { x: w.x + w.dir * 0.2, y: tall > 1.2 ? 0.9 : 1.75, d: 7.2 * tall, yaw: w.dir * (0.3 + Math.sin(this.t * 0.25) * 0.12), speed: 1.5 });
+    this.frame(dt, {
+      x: w.x + w.dir * 0.2,
+      y: tall > 1.2 ? 0.9 : 1.75,
+      d: 7.2 * tall,
+      yaw: w.dir * (0.3 + Math.sin(this.t * 0.25) * 0.12),
+      speed: 1.5,
+    });
   }
 
   flush() {

@@ -40,21 +40,26 @@ await page.evaluate(() => {
 });
 const N = Number(process.argv[2] ?? 30);
 for (const level of ['easy', 'medium', 'hard']) {
-  const r = await page.evaluate(([level, N]) => {
-    let w = 0;
-    let t = 0;
-    let rounds = 0;
-    let got = 0;
-    for (let i = 0; i < N; i++) {
-      const o = window.bout(window.presets[i % 10], null, level, true);
-      if (o.win === 0) w++;
-      t += o.t;
-      rounds += o.rounds;
-      got += o.won[0];
-    }
-    return { w, sec: t / rounds, got: got / rounds };
-  }, [level, N]);
-  console.log(`button masher on ${level}: wins ${Math.round((r.w / N) * 100)}% of matches, ${Math.round(r.got * 100)}% of rounds, ${r.sec.toFixed(0)} s a round`);
+  const r = await page.evaluate(
+    ([level, N]) => {
+      let w = 0;
+      let t = 0;
+      let rounds = 0;
+      let got = 0;
+      for (let i = 0; i < N; i++) {
+        const o = window.bout(window.presets[i % 10], null, level, true);
+        if (o.win === 0) w++;
+        t += o.t;
+        rounds += o.rounds;
+        got += o.won[0];
+      }
+      return { w, sec: t / rounds, got: got / rounds };
+    },
+    [level, N]
+  );
+  console.log(
+    `button masher on ${level}: wins ${Math.round((r.w / N) * 100)}% of matches, ${Math.round(r.got * 100)}% of rounds, ${r.sec.toFixed(0)} s a round`
+  );
 }
 const table = await page.evaluate(() => {
   const wins = Array(10).fill(0);

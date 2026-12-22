@@ -25,19 +25,49 @@ const r = await page.evaluate((at) => {
   }
   return { shift: s.shift, rate: sr, length: s.sfx.duration, bad };
 }, table.at);
-console.log('decoder adds', (r.shift * 1000).toFixed(1), 'ms;', r.length.toFixed(1), 's at', r.rate, 'Hz;', r.bad.length ? r.bad : 'all sounds start clean');
+console.log(
+  'decoder adds',
+  (r.shift * 1000).toFixed(1),
+  'ms;',
+  r.length.toFixed(1),
+  's at',
+  r.rate,
+  'Hz;',
+  r.bad.length ? r.bad : 'all sounds start clean'
+);
 // every name used anywhere in the code
-const src = ['src/fight/fighter.js', 'src/fight/powers.js', 'src/fight/match.js', 'src/anim/moves.js', 'src/stage/city.js', 'src/ui/showroom.js', 'src/ui/builder.js', 'src/main.js'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+const src = [
+  'src/fight/fighter.js',
+  'src/fight/powers.js',
+  'src/fight/match.js',
+  'src/anim/moves.js',
+  'src/stage/city.js',
+  'src/ui/showroom.js',
+  'src/ui/builder.js',
+  'src/main.js',
+]
+  .map((f) => fs.readFileSync(f, 'utf8'))
+  .join('\n');
 const names = new Set();
 for (const m of src.matchAll(/(?:say|play)(?:\?\.)?\(\s*'([a-z_0-9]+)'/g)) names.add(m[1]);
 for (const m of src.matchAll(/\{ t: [0-9.]+, s: '([a-z_]+)'/g)) names.add(m[1]);
-for (const m of src.matchAll(/\? '([a-z_]+)' : '([a-z_]+)'/g)) for (const k of [m[1], m[2]]) if (/^say_|^(hit|flap|jump|step)/.test(k)) names.add(k);
+for (const m of src.matchAll(/\? '([a-z_]+)' : '([a-z_]+)'/g))
+  for (const k of [m[1], m[2]]) if (/^say_|^(hit|flap|jump|step)/.test(k)) names.add(k);
 for (const k of ['fire', 'ice', 'beam', 'lightning', 'venom', 'quake', 'bite', 'slash', 'zapped', 'tail', 'punch']) names.add(k);
-for (const h of ['dragon', 'serpent', 'lion', 'wolf', 'shark', 'bull', 'eagle', 'kraken']) for (const w of ['roar', 'attack', 'hurt']) names.add(`${h}_${w}`);
+for (const h of ['dragon', 'serpent', 'lion', 'wolf', 'shark', 'bull', 'eagle', 'kraken'])
+  for (const w of ['roar', 'attack', 'hurt']) names.add(`${h}_${w}`);
 for (const k of ['thud', 'snarl', 'roar']) names.delete(k); // these two are cues that turn into stomp and voice
 const missing = await page.evaluate((n) => n.filter((k) => !window.game.sound.find(k)), [...names]);
-const unused = Object.keys(table.at).map((k) => k.replace(/\d+$/, '')).filter((k, i, a) => a.indexOf(k) === i && ![...names].some((n) => n === k || n.replace(/\d+$/, '') === k));
-console.log(names.size, 'names used;', missing.length ? `MISSING ${missing}` : 'none missing', '; not used:', unused.join(' ') || 'none');
+const unused = Object.keys(table.at)
+  .map((k) => k.replace(/\d+$/, ''))
+  .filter((k, i, a) => a.indexOf(k) === i && ![...names].some((n) => n === k || n.replace(/\d+$/, '') === k));
+console.log(
+  names.size,
+  'names used;',
+  missing.length ? `MISSING ${missing}` : 'none missing',
+  '; not used:',
+  unused.join(' ') || 'none'
+);
 await page.click('#one');
 await page.waitForTimeout(1200);
 console.log('context', await page.evaluate(() => window.game.sound.ctx.state), '| messages', log.length);

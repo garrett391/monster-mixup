@@ -1,10 +1,13 @@
 {
-  "name": "game",
+  "name": "monster-mixup",
   "version": "1.0.0",
   "description": "",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node tools/serve.mjs",
+    "build": "node build.mjs",
+    "test": "node test/all.mjs",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"test/*.mjs\" \"tools/*.mjs\" build.mjs"
   },
   "keywords": [],
   "author": "",
@@ -16,6 +19,8 @@
   },
   "devDependencies": {
     "@fontsource/baloo-2": "^5.3.1",
-    "@fontsource/bungee": "^5.3.1"
-  }
+    "@fontsource/bungee": "^5.3.1",
+    "prettier": "^3.10.3"
+  },
+  "private": true
 }

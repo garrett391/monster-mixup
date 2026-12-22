@@ -44,7 +44,8 @@ export class Brain {
     this.full = me.meter >= 100 ? this.full + dt : 0;
 
     // see a blow coming, and maybe get the guard up in time
-    const danger = foe.state === 'attack' && (foe.moveName === 'power' ? foe.pup.t > 0.35 && gap < NEAR[foe.recipe.power] + 1 : gap < 1.5);
+    const danger =
+      foe.state === 'attack' && (foe.moveName === 'power' ? foe.pup.t > 0.35 && gap < NEAR[foe.recipe.power] + 1 : gap < 1.5);
     if (danger && this.seen !== foe.move && foe.pup.t > L.react * 0.8) {
       this.seen = foe.move;
       if (Math.random() < L.block) this.shield = foe.moveName === 'power' ? 1.2 : 0.45;
@@ -79,7 +80,8 @@ export class Brain {
         inp.arm = true;
         this.chain = [];
         if (Math.random() < L.combo) this.chain.push('arm');
-        if (this.chain.length && Math.random() < L.combo) this.chain.push(Math.random() < 0.5 ? 'arm' : Math.random() < 0.5 ? 'head' : 'tail');
+        if (this.chain.length && Math.random() < L.combo)
+          this.chain.push(Math.random() < 0.5 ? 'arm' : Math.random() < 0.5 ? 'head' : 'tail');
       } else inp[pick < 0.8 ? 'head' : 'tail'] = true;
       return inp;
     }

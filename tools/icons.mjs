@@ -9,4 +9,10 @@ await browser.close();
 save('assets/parts.webp', o.url);
 fs.mkdirSync('src/ui', { recursive: true });
 fs.writeFileSync('src/ui/parts.json', JSON.stringify({ cols: o.cols, rows: o.rows, at: o.at }));
-console.log(Object.keys(o.at).length, 'pictures', Math.round(fs.statSync('assets/parts.webp').size / 1024), 'KB', log.length ? log : '');
+console.log(
+  Object.keys(o.at).length,
+  'pictures',
+  Math.round(fs.statSync('assets/parts.webp').size / 1024),
+  'KB',
+  log.length ? log : ''
+);

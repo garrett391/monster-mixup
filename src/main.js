@@ -29,7 +29,30 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const small = coarse || (navigator.hardwareConcurrency ?? 8) <= 4;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (coarse) app.dataset.touch = '';
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+// If there is no 3D here, say so kindly instead of showing a black box.
+const sorry = (words, button) => {
+  veil.replaceChildren(
+    el(
+      'div',
+      { class: 'egg' },
+      el('i'),
+      el('span', { text: words }),
+      button && el('button', { class: 'big', text: button, onclick: () => location.reload() })
+    )
+  );
+  veil.classList.add('on');
+};
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+} catch (e) {
+  sorry('NO 3D ON THIS DEVICE');
+  throw e;
+}
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  sorry('THE MONSTERS FELL ASLEEP', 'WAKE THEM UP');
+});
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -37,7 +60,7 @@ const stage = new Stage(renderer, small);
 stage.calm = calm;
 const post = new Post(renderer, small ? 2 : 4);
 const sound = new Sound();
-const maker = new Maker(small ? 1.35 : 1.1);
+const maker = new Maker(small ? 1.35 : 1.1, small ? 2.8 : 2.4);
 const input = new Input();
 const arsenal = new Arsenal(stage.scene, stage.fx, stage.ground, stage.city);
 const room = new Showroom({ stage, arsenal, maker, sound });
@@ -71,7 +94,15 @@ function shape() {
 }
 
 // ---- state ----
-const state = { mode: 'title', players: 1, picks: [save.recipe('last') ?? { ...PRESETS[0] }, save.recipe('enemy')], pics: [], step: 0, match: null, paused: false };
+const state = {
+  mode: 'title',
+  players: 1,
+  picks: [save.recipe('last') ?? { ...PRESETS[0] }, save.recipe('enemy')],
+  pics: [],
+  step: 0,
+  match: null,
+  paused: false,
+};
 const label = (r) => r.called || nameOf(r);
 
 const hud = new Hud($('#hud'), { onpause: () => pause(), onfull: () => sound.play('pick', 0.5) });
@@ -139,7 +170,7 @@ function start(players) {
   state.players = players;
   input.players = players;
   build(0);
-  setTimeout(() => sound.play('say_choose_your_character', 0.9), 350);
+  if (players === 1) setTimeout(() => sound.play('say_choose_your_character', 0.9), 350);
 }
 
 function build(step) {
@@ -150,10 +181,26 @@ function build(step) {
   mode('build');
   sound.music('menu');
   const two = state.players === 2;
-  if (step === 0) builder.open(state.picks[0], { side: 0, label: two ? 'PLAYER 1' : 'BUILD YOUR MONSTER', go: two ? 'NEXT' : 'READY!', first: true });
+  if (two) {
+    sound.play(step ? 'say_player_2' : 'say_player_1', 0.9);
+    if (!step) sound.play('say_choose_your_character', 0.9, 0, { delay: 1.15 });
+  }
+  if (step === 0)
+    builder.open(state.picks[0], {
+      side: 0,
+      label: two ? 'PLAYER 1' : 'BUILD YOUR MONSTER',
+      go: two ? 'NEXT' : 'READY!',
+      first: true,
+    });
   else {
     state.picks[1] ??= { ...PRESETS[1 + Math.floor(Math.random() * (PRESETS.length - 1))] };
-    builder.open(state.picks[1], { side: 1, label: two ? 'PLAYER 2' : 'WHO WILL YOU FIGHT?', go: 'FIGHT!', fight: true, computer: !two });
+    builder.open(state.picks[1], {
+      side: 1,
+      label: two ? 'PLAYER 2' : 'WHO WILL YOU FIGHT?',
+      go: 'FIGHT!',
+      fight: true,
+      computer: !two,
+    });
   }
 }
 
@@ -167,12 +214,21 @@ function ready(r) {
 
 // Both names slam in while the arena is rebuilt behind them.
 async function fight() {
+  if (state.loading) return; // one tap is enough
+  state.loading = true;
   const names = state.picks.map(label);
   uncard();
-  const split = el('div', { class: 'versus' }, el('div', { class: 'a', style: `--pic:url(${state.pics[0]})` }, el('span', { text: names[0] })), el('div', { class: 'b', style: `--pic:url(${state.pics[1]})` }, el('span', { text: names[1] })), el('b', { text: 'VS' }));
+  const split = el(
+    'div',
+    { class: 'versus' },
+    el('div', { class: 'a', style: `--pic:url(${state.pics[0]})` }, el('span', { text: names[0] })),
+    el('div', { class: 'b', style: `--pic:url(${state.pics[1]})` }, el('span', { text: names[1] })),
+    el('b', { text: 'VS' })
+  );
   cover(true, split);
   split.querySelectorAll('span').forEach((s) => fit(s, Math.min(76, innerWidth / (app.dataset.shape === 'wide' ? 15 : 8)), 18));
   sound.play('hit_big', 0.8);
+  sound.play('say_prepare_yourself', 0.9, 0, { delay: 0.25 });
   sound.music(null);
   endMatch();
   room.close();
@@ -182,7 +238,17 @@ async function fight() {
     const data = await Promise.all(state.picks.map((r) => maker.get(r)));
     stage.setTime(save.get('arena'), seed + Math.floor(Math.random() * 50));
     stage.fx.shake = 0;
-    const m = new Match({ stage, post, sound, arsenal, recipes: state.picks, data: data.map((d, i) => ({ ...d, recipe: { ...state.picks[i] } })), players: state.players, level: save.get('level'), tell });
+    const m = new Match({
+      stage,
+      post,
+      sound,
+      arsenal,
+      recipes: state.picks,
+      data: data.map((d, i) => ({ ...d, recipe: { ...state.picks[i] } })),
+      players: state.players,
+      level: save.get('level'),
+      tell,
+    });
     for (const f of m.f) f.onPower = (q) => hud.power(q);
     state.match = m;
     $('#hud').classList.add('away');
@@ -195,12 +261,14 @@ async function fight() {
     state.hold = false;
     m.t = 0;
     sound.music('fight');
+    quality.rest(120);
     cover(false);
   } catch (e) {
     console.error(e);
     cover(false);
     build(1);
   }
+  state.loading = false;
 }
 
 function endMatch() {
@@ -220,7 +288,10 @@ function tell(what, info) {
   if (what === 'fight') hud.say('FIGHT!', 'huge', 700);
   if (what === 'ko') hud.say('K.O.!', 'huge', 1600);
   if (what === 'time') hud.say('TIME’S UP!', 'long', 1200);
-  if (what === 'combo') hud.hits(info.who, info.n);
+  if (what === 'combo') {
+    hud.hits(info.who, info.n);
+    if (info.n === 4) sound.play('say_combo', 0.8);
+  }
   if (what === 'cheer' && !info.over) hud.say(`${hud.names[info.who]} WINS!`, 'long', 1900);
   if (what === 'wipe') {
     cover(true, el('span'));
@@ -231,7 +302,17 @@ function tell(what, info) {
 
 function over({ who, perfect }) {
   const lost = state.players === 1 && who === 1;
-  const acts = el('div', { class: 'acts' }, big(lost ? 'TRY AGAIN!' : 'FIGHT AGAIN!', fight), big(state.players === 1 ? 'NEW ENEMY' : 'NEW MONSTERS', () => (state.players === 1 ? ((state.picks[1] = randomMonster()), build(1)) : build(0)), 'two'), big('HOME', home, 'plain'));
+  const acts = el(
+    'div',
+    { class: 'acts' },
+    big(lost ? 'TRY AGAIN!' : 'FIGHT AGAIN!', fight),
+    big(
+      state.players === 1 ? 'NEW ENEMY' : 'NEW MONSTERS',
+      () => (state.players === 1 ? ((state.picks[1] = randomMonster()), build(1)) : build(0)),
+      'two'
+    ),
+    big('HOME', home, 'plain')
+  );
   app.dataset.won = '';
   card(el('h2', { text: `${hud.names[who]} WINS!${perfect ? ' PERFECT!' : ''}` }), acts);
   sheet.classList.add('clear');
@@ -243,7 +324,16 @@ function pause() {
   state.paused = true;
   input.clear();
   sound.hush();
-  card(el('h2', { text: 'PAUSED' }), el('div', { class: 'acts' }, big('KEEP FIGHTING', resume), big('NEW MONSTERS', () => build(0), 'two'), big('HOME', home, 'plain')));
+  card(
+    el('h2', { text: 'PAUSED' }),
+    el(
+      'div',
+      { class: 'acts' },
+      big('KEEP FIGHTING', resume),
+      big('NEW MONSTERS', () => build(0), 'two'),
+      big('HOME', home, 'plain')
+    )
+  );
 }
 
 function resume() {
@@ -260,14 +350,30 @@ function credits() {
     q.names.add(name);
     q.href ||= href;
   }
-  const list = Object.values(by).map((q) => el('li', {}, q.href ? link(q.href, q.who) : el('b', { text: q.who }), ` (${q.licence}): ${[...q.names].join(', ')}`));
+  const list = Object.values(by).map((q) =>
+    el('li', {}, q.href ? link(q.href, q.who) : el('b', { text: q.who }), ` (${q.licence}): ${[...q.names].join(', ')}`)
+  );
   const text = el(
     'div',
     { class: 'scroll' },
-    el('p', { text: 'Every sound here is a real recording shared by the person who made it. Animal voices were slowed down and layered to make giants out of them.' }),
+    el('p', {
+      text: 'Every sound here is a real recording shared by the person who made it. Animal voices were slowed down and layered to make giants out of them.',
+    }),
     el('ul', {}, ...list),
-    el('p', {}, 'Licenses: ', link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0'), ', ', link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', ', link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0'), '. The mixes that use CC BY-SA sounds are shared under CC BY-SA 3.0 too.'),
-    el('p', { text: 'The freesound and wildlife recordings came by way of the Stendhal project, and the sound packs by way of the CC0 collection by lavenderdotpet. Typefaces: Bungee and Baloo 2 (SIL Open Font License).' })
+    el(
+      'p',
+      {},
+      'Licenses: ',
+      link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0'),
+      ', ',
+      link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'),
+      ', ',
+      link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0'),
+      '. The mixes that use CC BY-SA sounds are shared under CC BY-SA 3.0 too.'
+    ),
+    el('p', {
+      text: 'The freesound and wildlife recordings came by way of the Stendhal project, and the sound packs by way of the CC0 collection by lavenderdotpet. Typefaces: Bungee and Baloo 2 (SIL Open Font License).',
+    })
   );
   sheet.className = 'on';
   sheet.replaceChildren(el('div', { class: 'paper read' }, el('h2', { text: 'SOUNDS BY' }), text, big('OK', uncard)));
@@ -291,12 +397,16 @@ speaker();
 
 // ---- waking up, going away, changing shape ----
 for (const k of ['pointerdown', 'keydown', 'touchend']) addEventListener(k, () => sound.wake(), { passive: true, capture: true });
-addEventListener('touchstart', () => {
-  if (!('touch' in app.dataset)) {
-    app.dataset.touch = '';
-    shape();
-  }
-}, { passive: true });
+addEventListener(
+  'touchstart',
+  () => {
+    if (!('touch' in app.dataset)) {
+      app.dataset.touch = '';
+      shape();
+    }
+  },
+  { passive: true }
+);
 view.addEventListener('pointerdown', () => state.match?.skip());
 input.any = (k) => {
   if (state.match && state.match.phase === 'meet' && k !== 'Escape') state.match.skip();
@@ -311,7 +421,10 @@ input.any = (k) => {
   }
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
+  if (document.hidden) {
+    pause();
+    sound.ctx?.suspend().catch(() => {});
+  } else sound.wake();
 });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -380,5 +493,6 @@ async function boot() {
   cover(false);
   sound.music('menu');
 }
-if (typeof window !== 'undefined') window.game = { state, room, builder, stage, sound, input, maker, quality, start, fight, build, home, renderer, post };
+if (typeof window !== 'undefined')
+  window.game = { state, room, builder, stage, sound, input, maker, quality, start, fight, build, home, renderer, post };
 boot();

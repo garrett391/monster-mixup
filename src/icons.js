@@ -32,12 +32,41 @@ const rim = new THREE.DirectionalLight('#9fc0ff', 2.2);
 rim.position.set(-4, 5, -6);
 scene.add(rim, new THREE.HemisphereLight('#c8d8f8', '#5a4a40', 0.7));
 
-const base = { body: 'drake', head: 'dragon', heads: 1, arms: 'claws', tail: 'whip', back: 'none', skin: 'scales', color: 'moss', power: 'fire', secret: 'rage' };
+const base = {
+  body: 'drake',
+  head: 'dragon',
+  heads: 1,
+  arms: 'claws',
+  tail: 'whip',
+  back: 'none',
+  skin: 'scales',
+  color: 'moss',
+  power: 'fire',
+  secret: 'rage',
+};
 const LOOK = {
-  head: { dragon: ['ember', 'scales'], serpent: ['venom', 'scales'], lion: ['sun', 'fur'], wolf: ['ash', 'fur'], shark: ['storm', 'slime'], bull: ['ember', 'fur'], eagle: ['sun', 'fur'], kraken: ['tide', 'slime'] },
+  head: {
+    dragon: ['ember', 'scales'],
+    serpent: ['venom', 'scales'],
+    lion: ['sun', 'fur'],
+    wolf: ['ash', 'fur'],
+    shark: ['storm', 'slime'],
+    bull: ['ember', 'fur'],
+    eagle: ['sun', 'fur'],
+    kraken: ['tide', 'slime'],
+  },
   arms: { claws: 'ember', fists: 'moss', pincers: 'ember', saws: 'venom', tentacles: 'tide' },
   tail: { whip: 'moss', club: 'ember', stinger: 'night', snake: 'venom', fluke: 'tide' },
-  back: { none: 'moss', spikes: 'ember', plates: 'moss', shell: 'moss', collar: 'venom', dragonwings: 'ember', featherwings: 'sun', crystals: 'tide' },
+  back: {
+    none: 'moss',
+    spikes: 'ember',
+    plates: 'moss',
+    shell: 'moss',
+    collar: 'venom',
+    dragonwings: 'ember',
+    featherwings: 'sun',
+    crystals: 'tide',
+  },
   body: { drake: 'moss', brute: 'ember', beast: 'sun', serpent: 'venom' },
   skin: { scales: 'moss', fur: 'sun', stone: 'ash', lava: 'ember', slime: 'tide' },
 };
@@ -45,8 +74,10 @@ const LOOK = {
 const jobs = [];
 for (const h of Object.keys(PARTS.head)) jobs.push(['head', h, { head: h, color: LOOK.head[h][0], skin: LOOK.head[h][1] }]);
 for (const n of ['1', '2', '3', '5']) jobs.push(['heads', n, { heads: Number(n), color: 'venom', back: 'none' }]);
-for (const b of Object.keys(PARTS.body)) jobs.push(['body', b, { body: b, color: LOOK.body[b], skin: b === 'beast' ? 'fur' : 'scales', head: 'dragon' }]);
-for (const a of Object.keys(PARTS.arms)) jobs.push(['arms', a, { arms: a, color: LOOK.arms[a], skin: a === 'tentacles' ? 'slime' : 'scales' }]);
+for (const b of Object.keys(PARTS.body))
+  jobs.push(['body', b, { body: b, color: LOOK.body[b], skin: b === 'beast' ? 'fur' : 'scales', head: 'dragon' }]);
+for (const a of Object.keys(PARTS.arms))
+  jobs.push(['arms', a, { arms: a, color: LOOK.arms[a], skin: a === 'tentacles' ? 'slime' : 'scales' }]);
 for (const t of Object.keys(PARTS.tail)) jobs.push(['tail', t, { tail: t, color: LOOK.tail[t] }]);
 for (const b of Object.keys(PARTS.back)) jobs.push(['back', b, { back: b, color: LOOK.back[b] }]);
 for (const s of Object.keys(PARTS.skin)) jobs.push(['skin', s, { skin: s, color: LOOK.skin[s], body: 'drake' }]);
@@ -55,7 +86,11 @@ PRESETS.forEach((p, i) => jobs.push(['preset', String(i), p]));
 
 const D = Math.PI / 180;
 function aim(points, pad, yaw, pitch) {
-  const dir = new THREE.Vector3(Math.sin(yaw * D) * Math.cos(pitch * D), Math.sin(pitch * D), Math.cos(yaw * D) * Math.cos(pitch * D));
+  const dir = new THREE.Vector3(
+    Math.sin(yaw * D) * Math.cos(pitch * D),
+    Math.sin(pitch * D),
+    Math.cos(yaw * D) * Math.cos(pitch * D)
+  );
   const right = new THREE.Vector3(Math.cos(yaw * D), 0, -Math.sin(yaw * D));
   const up = new THREE.Vector3().crossVectors(dir, right);
   const lo = [9e9, 9e9, 9e9];
@@ -89,7 +124,20 @@ function shoot([kind, name, o]) {
     for (let i = 0; i < t * 60; i++) pup.tick(1 / 60);
   };
   if (kind === 'back' && /wings/.test(name)) pup.base.wing = 0.9;
-  if (kind === 'arms') Object.assign(pup.base, name === 'tentacles' ? { rx: 0.92, ry: 0.42, rz: 0.1 } : { rx: 0.94, ry: name === 'saws' ? 0.42 : 0.12, rz: name === 'pincers' ? 0.05 : 0.18, rg: name === 'fists' ? 1 : name === 'pincers' ? 0.05 : 0.12, rp: name === 'saws' ? 10 : 0, twist: 24 });
+  if (kind === 'arms')
+    Object.assign(
+      pup.base,
+      name === 'tentacles'
+        ? { rx: 0.92, ry: 0.42, rz: 0.1 }
+        : {
+            rx: 0.94,
+            ry: name === 'saws' ? 0.42 : 0.12,
+            rz: name === 'pincers' ? 0.05 : 0.18,
+            rg: name === 'fists' ? 1 : name === 'pincers' ? 0.05 : 0.12,
+            rp: name === 'saws' ? 10 : 0,
+            twist: 24,
+          }
+    );
   if (kind === 'preset' || kind === 'body' || kind === 'heads') {
     pup.play(moves.roar);
     run(0.95);
@@ -102,7 +150,11 @@ function shoot([kind, name, o]) {
   let pad = 0.2;
   let yaw = 12;
   let pitch = 6;
-  const muzzle = (H, f = 1) => [J(H.head), pup.at(H.head, [H.J[0] + 0.66 * H.s * f, H.J[1], H.J[2]]), pup.at(H.head, [H.J[0] - 0.1 * H.s * f, H.J[1] + 0.35 * H.s, H.J[2]])];
+  const muzzle = (H, f = 1) => [
+    J(H.head),
+    pup.at(H.head, [H.J[0] + 0.66 * H.s * f, H.J[1], H.J[2]]),
+    pup.at(H.head, [H.J[0] - 0.1 * H.s * f, H.J[1] + 0.35 * H.s, H.J[2]]),
+  ];
   if (kind === 'head' || kind === 'color') {
     pts = muzzle(R.heads[0]);
     pad = kind === 'color' ? 0.2 : 0.16;
@@ -123,7 +175,11 @@ function shoot([kind, name, o]) {
   if (kind === 'arms') {
     const a = pup.arms.find((q) => q.side > 0);
     if (a.type === 'chain') pts = a.pts.map((p) => pup.toWorld(p.clone()));
-    else pts = a.bones.slice(name === 'saws' ? 0 : 1).map((b) => J(b)).concat(pup.at(a.bones[3], [a.J[3].x + 0.2, a.J[3].y - 0.08, a.J[3].z]));
+    else
+      pts = a.bones
+        .slice(name === 'saws' ? 0 : 1)
+        .map((b) => J(b))
+        .concat(pup.at(a.bones[3], [a.J[3].x + 0.2, a.J[3].y - 0.08, a.J[3].z]));
     pad = { pincers: 0.2, saws: 0.16, fists: 0.17, claws: 0.12, tentacles: 0.16 }[name];
     yaw = 14;
     pitch = 8;
@@ -133,7 +189,11 @@ function shoot([kind, name, o]) {
     pts = P.slice(-5).map((p) => p.clone());
     if (R.tailHead) pts = [...P.slice(-3).map((p) => p.clone()), ...muzzle(R.tailHead, -1)];
     const e = P.at(-1).clone().sub(P.at(-2)).normalize();
-    pts.push(P.at(-1).clone().addScaledVector(e, name === 'stinger' ? 0.45 : 0.25));
+    pts.push(
+      P.at(-1)
+        .clone()
+        .addScaledVector(e, name === 'stinger' ? 0.45 : 0.25)
+    );
     pad = name === 'fluke' ? 0.32 : name === 'club' ? 0.24 : name === 'snake' ? 0.12 : 0.14;
     yaw = name === 'snake' ? -24 : -12;
     pitch = 18;
@@ -141,15 +201,23 @@ function shoot([kind, name, o]) {
   if (kind === 'back') {
     pts = [J(R.spine[0]), J(R.spine[3]), J(R.heads[0].head)];
     for (const w of pup.wings) for (const b of w.fing) pts.push(pup.at(b, pup.rig.wings[0].J[2]));
-    if (/wings/.test(name)) pts = pts.concat(pup.wings.flatMap((w) => w.bones.map((b) => J(b)))).map((p) => p.clone().add(new THREE.Vector3(-0.25, 0.35, 0)));
-    if (!/wings|collar|none/.test(name)) pts = pts.map((p) => p.clone().add(new THREE.Vector3(-0.3, name === 'crystals' ? 0.1 : 0, 0)));
+    if (/wings/.test(name))
+      pts = pts
+        .concat(pup.wings.flatMap((w) => w.bones.map((b) => J(b))))
+        .map((p) => p.clone().add(new THREE.Vector3(-0.25, 0.35, 0)));
+    if (!/wings|collar|none/.test(name))
+      pts = pts.map((p) => p.clone().add(new THREE.Vector3(-0.3, name === 'crystals' ? 0.1 : 0, 0)));
     pad = /wings/.test(name) ? 0.42 : name === 'collar' ? 0.42 : 0.34;
     yaw = name === 'collar' ? 6 : -62;
     pitch = 14;
   }
   if (kind === 'skin') {
     const leg = pup.legs.find((q) => q.side > 0);
-    pts = [J(leg.b0).lerp(J(leg.b1), 0.3).add(new THREE.Vector3(-0.06, 0.1, 0.2))];
+    pts = [
+      J(leg.b0)
+        .lerp(J(leg.b1), 0.3)
+        .add(new THREE.Vector3(-0.06, 0.1, 0.2)),
+    ];
     pad = 0.4;
     yaw = -8;
     pitch = 8;

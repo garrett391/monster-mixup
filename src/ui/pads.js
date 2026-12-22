@@ -17,7 +17,12 @@ export class Pads {
 
   pad(p, r) {
     const { input } = this;
-    const stick = el('div', { class: 'stick', 'aria-label': 'Move' }, ...['up', 'down', 'left', 'right'].map((k) => el('i', { class: k, html: k === 'down' ? ICON.tough : ICON.up })), el('u'));
+    const stick = el(
+      'div',
+      { class: 'stick', 'aria-label': 'Move' },
+      ...['up', 'down', 'left', 'right'].map((k) => el('i', { class: k, html: k === 'down' ? ICON.tough : ICON.up })),
+      el('u')
+    );
     const held = new Set();
     const lean = (want) => {
       for (const k of held)
@@ -83,14 +88,26 @@ export class Pads {
     };
     const power = btn('power', pic('power', r.power), 'Power');
     this.lights[p] = power;
-    const box = el('div', { class: `pad p${p}`, style: `--power:${POWER_COLOR[r.power]}` }, stick, el('div', { class: 'hits4' }, btn('head', pic('head', r.head), 'Head'), power, btn('arm', pic('arms', r.arms), 'Arms'), btn('tail', pic('tail', r.tail), 'Tail')));
+    const box = el(
+      'div',
+      { class: `pad p${p}`, style: `--power:${POWER_COLOR[r.power]}` },
+      stick,
+      el(
+        'div',
+        { class: 'hits4' },
+        btn('head', pic('head', r.head), 'Head'),
+        power,
+        btn('arm', pic('arms', r.arms), 'Arms'),
+        btn('tail', pic('tail', r.tail), 'Tail')
+      )
+    );
     return box;
   }
 
   update(match) {
     this.lights?.forEach((b, i) => {
       const m = match.f[i].meter;
-      const q = Math.round(m);
+      const q = m >= 100 ? 101 : Math.floor(m);
       if (b.q === q) return;
       b.q = q;
       b.style.setProperty('--fill', `${q}%`);

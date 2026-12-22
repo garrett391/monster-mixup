@@ -8,9 +8,26 @@ const col = (h) => new THREE.Color(h);
 
 export function makeDials() {
   return {
-    uTime: { value: 0 }, uFlash: { value: 0 }, uFlashCol: { value: col('#ffffff') }, uCharge: { value: 0 }, uPower: { value: col('#8dff2e') }, uIce: { value: 0 }, uSick: { value: 0 }, uBurn: { value: 0 }, uGone: { value: 0 }, uRage: { value: 0 },
-    uSway: { value: new THREE.Vector3() }, uHit: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uHitT: { value: new THREE.Vector3(9, 9, 9) },
-    uRimDir: { value: new THREE.Vector3(-0.4, 0.45, -0.8) }, uRim: { value: col('#ffb27a') }, uBlink: { value: 0 }, uAngry: { value: 0.8 }, uLid: { value: col('#444444') }, uEye: { value: col('#ffd23a') }, uEyeGlow: { value: 0.35 },
+    uTime: { value: 0 },
+    uFlash: { value: 0 },
+    uFlashCol: { value: col('#ffeccb') },
+    uCharge: { value: 0 },
+    uPower: { value: col('#8dff2e') },
+    uIce: { value: 0 },
+    uSick: { value: 0 },
+    uBurn: { value: 0 },
+    uGone: { value: 0 },
+    uRage: { value: 0 },
+    uSway: { value: new THREE.Vector3() },
+    uHit: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] },
+    uHitT: { value: new THREE.Vector3(9, 9, 9) },
+    uRimDir: { value: new THREE.Vector3(-0.4, 0.45, -0.8) },
+    uRim: { value: col('#ffb27a') },
+    uBlink: { value: 0 },
+    uAngry: { value: 0.8 },
+    uLid: { value: col('#444444') },
+    uEye: { value: col('#ffd23a') },
+    uEyeGlow: { value: 0.35 },
   };
 }
 
@@ -46,18 +63,29 @@ const FRAG_END = `
 function patch(mat, dials, own, o) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, dials, own);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_HEAD + (o.vertHead ?? '')).replace('#include <skinning_vertex>', VERT_BODY.replace('SWAY', o.sway ?? '0.0').replaceAll('FLESH', o.flesh ?? '1.0') + (o.vert ?? ''));
-    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_DIALS + (o.fragHead ?? '')).replace('#include <opaque_fragment>', FRAG_END.replace('RIM', o.rim ?? '1.0'));
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + VERT_HEAD + (o.vertHead ?? ''))
+      .replace(
+        '#include <skinning_vertex>',
+        VERT_BODY.replace('SWAY', o.sway ?? '0.0').replaceAll('FLESH', o.flesh ?? '1.0') + (o.vert ?? '')
+      );
+    let f = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + FRAG_DIALS + (o.fragHead ?? ''))
+      .replace('#include <opaque_fragment>', FRAG_END.replace('RIM', o.rim ?? '1.0'));
     for (const [k, v] of Object.entries(o.frag ?? {})) f = f.replace(`#include <${k}>`, v);
     sh.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => o.key; return mat;
+  mat.customProgramCacheKey = () => o.key;
+  return mat;
 }
 
 export function skinMaterial(dials, own) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
   return patch(m, dials, own, {
-    key: 'skin', sway: 'aInfo.w', flesh: '1.0', rim: '((0.34 + 0.6 * uSheen) * smoothstep(0.35, 0.95, vInfo.y))',
+    key: 'skin',
+    sway: 'aInfo.w',
+    flesh: '1.0',
+    rim: '((0.34 + 0.6 * uSheen) * smoothstep(0.35, 0.95, vInfo.y))',
     vertHead: `attribute vec4 aMask; varying vec4 vMask; varying vec3 vRest, vRestN, vSx, vSy, vBlot;
       float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`,
@@ -106,7 +134,13 @@ export function skinMaterial(dials, own) {
 export function hardMaterial(dials, own) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0 });
   return patch(m, dials, own, {
-    key: 'hard', flesh: '0.0', rim: '0.75', vertHead: 'attribute vec4 aCol; varying vec4 vKind; varying vec3 vRest;', vert: 'vKind = aCol; vRest = position;', fragHead: 'varying vec4 vKind; varying vec3 vRest; uniform vec3 cHorn0, cHorn1, cAccent, cBack, cSide; float gRough; float gMetal; vec3 gGlow;',
+    key: 'hard',
+    flesh: '0.0',
+    rim: '0.75',
+    vertHead: 'attribute vec4 aCol; varying vec4 vKind; varying vec3 vRest;',
+    vert: 'vKind = aCol; vRest = position;',
+    fragHead:
+      'varying vec4 vKind; varying vec3 vRest; uniform vec3 cHorn0, cHorn1, cAccent, cBack, cSide; float gRough; float gMetal; vec3 gGlow;',
     frag: {
       color_fragment: `
         float k = vKind.w, u = vKind.x; vec3 c; gRough = 0.42; gMetal = 0.0; gGlow = vec3(0.0); float grain = 0.5 + 0.5 * sin(vRest.x * 90.0 + vRest.y * 140.0 + sin(vRest.z * 60.0) * 2.0);
@@ -118,7 +152,9 @@ export function hardMaterial(dials, own) {
         else if (k > 8.5) { float ring = 0.5 + 0.5 * sin(vKind.z * 95.0); vec3 hi = mix(cSide, cAccent, 0.22 + 0.22 * vKind.y); hi = mix(hi, cHorn1, 0.35 * smoothstep(0.16, 0.0, vKind.z)); c = mix(cBack * 0.30, hi * (0.80 + 0.20 * ring), smoothstep(0.05, 0.75, u)); c *= 0.9 + 0.1 * grain; gRough = 0.36; gGlow = uPower * uCharge * smoothstep(0.35, 0.0, u) * 1.2; }
         else { c = mix(cAccent * 0.35, cAccent, u); gRough = 0.08; gGlow = cAccent * (0.25 + 0.7 * (1.0 - u) + uCharge) * 0.9; }
         diffuseColor.rgb = c;`,
-      roughnessmap_fragment: 'float roughnessFactor = gRough;', metalnessmap_fragment: 'float metalnessFactor = gMetal;', emissivemap_fragment: 'totalEmissiveRadiance += gGlow;',
+      roughnessmap_fragment: 'float roughnessFactor = gRough;',
+      metalnessmap_fragment: 'float metalnessFactor = gMetal;',
+      emissivemap_fragment: 'totalEmissiveRadiance += gGlow;',
     },
   });
 }
@@ -127,10 +163,18 @@ export function hardMaterial(dials, own) {
 export function softMaterial(dials, own) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
   return patch(m, dials, own, {
-    key: 'soft', sway: 'aInfo.x', flesh: '0.4', rim: '1.3', vertHead: 'attribute vec4 aCol; varying vec4 vKind;', vert: 'vKind = aCol;', fragHead: 'varying vec4 vKind; uniform vec3 cFur0, cFur1; uniform float uFeather;',
-    frag: { color_fragment: `
+    key: 'soft',
+    sway: 'aInfo.x',
+    flesh: '0.4',
+    rim: '1.3',
+    vertHead: 'attribute vec4 aCol; varying vec4 vKind;',
+    vert: 'vKind = aCol;',
+    fragHead: 'varying vec4 vKind; uniform vec3 cFur0, cFur1; uniform float uFeather;',
+    frag: {
+      color_fragment: `
       float u = vKind.x, t = vKind.y; vec3 c = mix(cFur0, cFur1, clamp(t, 0.0, 1.0)); float strand = 0.5 + 0.5 * sin(vInfo.z * 44.0 + vInfo.w * 30.0 + u * 5.0); c *= 0.80 + 0.26 * strand * (1.0 - uFeather * 0.6); c *= mix(0.30, 1.18, smoothstep(0.0, 0.62, u)); c *= 0.86 + 0.28 * vInfo.w;
-      c = mix(c, c * 0.45, uFeather * smoothstep(0.86, 0.98, u)); float q = abs(fract(vInfo.z * 2.0 + 0.25) - 0.5); c = mix(c, c * 1.35 + 0.02, uFeather * smoothstep(0.10, 0.0, q) * 0.5); diffuseColor.rgb = c;` },
+      c = mix(c, c * 0.45, uFeather * smoothstep(0.86, 0.98, u)); float q = abs(fract(vInfo.z * 2.0 + 0.25) - 0.5); c = mix(c, c * 1.35 + 0.02, uFeather * smoothstep(0.10, 0.0, q) * 0.5); diffuseColor.rgb = c;`,
+    },
   });
 }
 
@@ -138,10 +182,18 @@ export function softMaterial(dials, own) {
 export function webMaterial(dials, own) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, side: THREE.DoubleSide });
   return patch(m, dials, own, {
-    key: 'web', sway: 'aInfo.x', flesh: '0.6', rim: '0.6', vertHead: 'attribute vec4 aCol; varying vec4 vKind; varying vec3 vRest;', vert: 'vKind = aCol; vRest = position;', fragHead: 'varying vec4 vKind; varying vec3 vRest; uniform vec3 cWeb, cBack; uniform sampler2D uSkin;',
-    frag: { color_fragment: `
+    key: 'web',
+    sway: 'aInfo.x',
+    flesh: '0.6',
+    rim: '0.6',
+    vertHead: 'attribute vec4 aCol; varying vec4 vKind; varying vec3 vRest;',
+    vert: 'vKind = aCol; vRest = position;',
+    fragHead: 'varying vec4 vKind; varying vec3 vRest; uniform vec3 cWeb, cBack; uniform sampler2D uSkin;',
+    frag: {
+      color_fragment: `
       float g = vInfo.z, h = vInfo.y; vec4 q = texture2D(uSkin, vec2(g * 1.3 + vInfo.w, h * 2.2)); float vein = smoothstep(0.10, 0.0, abs(sin(g * 9.42 + sin(h * 7.0) * 0.35)) * 0.6 + q.z * 0.12); vec3 c = mix(cWeb, cBack, 0.55 * (1.0 - h) + 0.25 * vein); c *= 0.72 + 0.5 * q.w; diffuseColor.rgb = c;`,
-      emissivemap_fragment: `{ vec3 L = normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz); float back = clamp(-dot(normal, L) * (gl_FrontFacing ? 1.0 : 1.0), 0.0, 1.0) + 0.25; totalEmissiveRadiance += cWeb * uRim * back * 0.34 * (0.6 + 0.4 * vInfo.y); }` },
+      emissivemap_fragment: `{ vec3 L = normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz); float back = clamp(-dot(normal, L) * (gl_FrontFacing ? 1.0 : 1.0), 0.0, 1.0) + 0.25; totalEmissiveRadiance += cWeb * uRim * back * 0.34 * (0.6 + 0.4 * vInfo.y); }`,
+    },
   });
 }
 
@@ -149,7 +201,12 @@ export function webMaterial(dials, own) {
 export function eyeMaterial(dials, own) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0 });
   return patch(m, dials, own, {
-    key: 'eye', flesh: '0.0', rim: '0.0', vertHead: 'attribute vec4 aCol; varying vec4 vKind;', vert: 'vKind = aCol;', fragHead: 'varying vec4 vKind; uniform vec3 uEye, uLid; uniform float uBlink, uAngry, uEyeGlow; vec3 gE; float gR;',
+    key: 'eye',
+    flesh: '0.0',
+    rim: '0.0',
+    vertHead: 'attribute vec4 aCol; varying vec4 vKind;',
+    vert: 'vKind = aCol;',
+    fragHead: 'varying vec4 vKind; uniform vec3 uEye, uLid; uniform float uBlink, uAngry, uEyeGlow; vec3 gE; float gR;',
     frag: {
       color_fragment: `
         vec3 d = normalize(vKind.xyz); float k = vKind.w; float a = acos(clamp(d.x, -1.0, 1.0)); vec2 e = d.zy; float side = vInfo.x; gE = vec3(0.0); gR = 0.05; vec3 c;
@@ -159,16 +216,48 @@ export function eyeMaterial(dials, own) {
         // lids: the upper one slants down toward the snout when angry
         float inner = d.z * side; float upper = 0.66 - uAngry * (0.48 + 0.85 * inner) - uBlink * 1.7; float lower = -0.72 + uBlink * 0.35 + uAngry * 0.10; float lid = max(smoothstep(upper - 0.02, upper + 0.03, d.y), smoothstep(lower + 0.02, lower - 0.03, d.y)); if (k > 2.5) lid *= step(0.5, uBlink);
         float edge = smoothstep(upper - 0.16, upper - 0.02, d.y); c *= 1.0 - edge * 0.55; c = mix(c, uLid * (0.7 + 0.3 * smoothstep(upper, upper + 0.3, d.y)), lid); gE *= 1.0 - lid; gR = mix(0.05, 0.6, lid); diffuseColor.rgb = c;`,
-      roughnessmap_fragment: 'float roughnessFactor = gR;', emissivemap_fragment: 'totalEmissiveRadiance += gE;',
+      roughnessmap_fragment: 'float roughnessFactor = gR;',
+      emissivemap_fragment: 'totalEmissiveRadiance += gE;',
     },
   });
 }
 
 // Colour and surface dials for a recipe; call again to repaint without rebuilding.
 export function paint(own, dials, recipe) {
-  const P = PALETTES[recipe.color] ?? PALETTES.venom, S = SKINS[recipe.skin] ?? SKINS.scales; const set = (k, v) => { (own[k] ??= { value: null }).value = v; };
-  set('uSkin', skinTexture(S.tex)); set('uSurf', new THREE.Vector4(S.size, S.bump, S.crease, S.vary)); const plates = recipe.skin === 'scales' || recipe.skin === 'stone' || recipe.skin === 'lava' ? 0.95 : recipe.skin === 'slime' ? 0.35 : 0; set('uSurf2', new THREE.Vector4(8.2, plates, S.rough, 0));
-  for (const [k, v] of [['cBack', P.back], ['cSide', P.side], ['cBelly', P.belly], ['cAccent', P.accent], ['cMark', P.mark], ['cHorn0', P.horn[0]], ['cHorn1', P.horn[1]], ['cFur0', P.fur[0]], ['cFur1', P.fur[1]], ['cWeb', P.web]]) set(k, col(v));
-  if (recipe.skin === 'lava') { set('cBack', col('#1a1210')); set('cSide', col('#2c1d18')); set('cBelly', col('#4a2c1e')); } set('uPattern', new THREE.Vector2(P.pattern[0], P.pattern[1])); set('uSheen', S.sheen ?? 0); set('uLava', S.glow ?? 0); set('uJelly', S.jelly ?? 0); set('uFeather', recipe.head === 'eagle' || recipe.back === 'featherwings' ? 1 : 0);
-  dials.uEye.value.set(P.eye); dials.uLid.value.copy(col(P.back)).lerp(col(P.side), 0.35); return own;
+  const P = PALETTES[recipe.color] ?? PALETTES.venom,
+    S = SKINS[recipe.skin] ?? SKINS.scales;
+  const set = (k, v) => {
+    (own[k] ??= { value: null }).value = v;
+  };
+  set('uSkin', skinTexture(S.tex));
+  set('uSurf', new THREE.Vector4(S.size, S.bump, S.crease, S.vary));
+  const plates =
+    recipe.skin === 'scales' || recipe.skin === 'stone' || recipe.skin === 'lava' ? 0.95 : recipe.skin === 'slime' ? 0.35 : 0;
+  set('uSurf2', new THREE.Vector4(8.2, plates, S.rough, 0));
+  for (const [k, v] of [
+    ['cBack', P.back],
+    ['cSide', P.side],
+    ['cBelly', P.belly],
+    ['cAccent', P.accent],
+    ['cMark', P.mark],
+    ['cHorn0', P.horn[0]],
+    ['cHorn1', P.horn[1]],
+    ['cFur0', P.fur[0]],
+    ['cFur1', P.fur[1]],
+    ['cWeb', P.web],
+  ])
+    set(k, col(v));
+  if (recipe.skin === 'lava') {
+    set('cBack', col('#1a1210'));
+    set('cSide', col('#2c1d18'));
+    set('cBelly', col('#4a2c1e'));
+  }
+  set('uPattern', new THREE.Vector2(P.pattern[0], P.pattern[1]));
+  set('uSheen', S.sheen ?? 0);
+  set('uLava', S.glow ?? 0);
+  set('uJelly', S.jelly ?? 0);
+  set('uFeather', recipe.head === 'eagle' || recipe.back === 'featherwings' ? 1 : 0);
+  dials.uEye.value.set(P.eye);
+  dials.uLid.value.copy(col(P.back)).lerp(col(P.side), 0.35);
+  return own;
 }

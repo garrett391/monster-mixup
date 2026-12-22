@@ -6,7 +6,8 @@ self.onmessage = (e) => {
   try {
     const data = buildMonster(recipe, grain);
     const share = [];
-    for (const k of ['skin', 'hard', 'soft', 'web', 'eyes']) for (const a of Object.values(data[k] ?? {})) if (ArrayBuffer.isView(a) && !share.includes(a.buffer)) share.push(a.buffer);
+    for (const k of ['skin', 'hard', 'soft', 'web', 'eyes'])
+      for (const a of Object.values(data[k] ?? {})) if (ArrayBuffer.isView(a) && !share.includes(a.buffer)) share.push(a.buffer);
     self.postMessage({ id, data }, share);
   } catch (err) {
     self.postMessage({ id, error: String(err?.stack ?? err) });

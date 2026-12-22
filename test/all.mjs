@@ -1,0 +1,22 @@
+// npm test: runs every automatic check and says plainly whether the game is all right.
+import { spawnSync } from 'node:child_process';
+const jobs = [
+  ['every body and head can be sculpted', ['test/gen.mjs']],
+  ['feet stay planted and nothing jumps', ['test/motion.mjs']],
+  ['random monsters can finish a fight', ['test/spar.mjs', '6']],
+  ['every sound exists and starts on time', ['test/sounds.mjs']],
+  ['picture quality adapts to the device', ['test/quality.mjs']],
+  ['a whole match works on a phone', ['test/after.mjs', 'phone']],
+  ['two players can share a screen', ['test/two.mjs']],
+];
+let bad = 0;
+for (const [what, args] of jobs) {
+  const r = spawnSync('node', args, { encoding: 'utf8' });
+  const text = r.stdout + r.stderr;
+  const ok = r.status === 0 && !/NaN|\[error\]|PROBLEM|MISSING|!!|OFF SCREEN/.test(text);
+  if (!ok) bad++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) console.log(text.split('\n').slice(-14).join('\n'));
+}
+console.log(bad ? `\n${bad} thing(s) to fix` : '\nAll good.');
+process.exit(bad ? 1 : 0);

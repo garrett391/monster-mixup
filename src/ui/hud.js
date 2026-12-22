@@ -7,9 +7,24 @@ export class Hud {
     this.root = root;
     this.o = o;
     const side = (i) => {
-      const s = { hp: el('i', { class: 'hp' }), lag: el('i', { class: 'lag' }), me: el('i', { class: 'juice' }), name: el('span', { class: 'nm' }), pips: el('span', { class: 'pips' }, el('i', { html: ICON.star }), el('i', { html: ICON.star })), hits: el('div', { class: 'hits' }), meter: null };
+      const s = {
+        hp: el('i', { class: 'hp' }),
+        lag: el('i', { class: 'lag' }),
+        me: el('i', { class: 'juice' }),
+        name: el('span', { class: 'nm' }),
+        pips: el('span', { class: 'pips' }, el('i', { html: ICON.star }), el('i', { html: ICON.star })),
+        hits: el('div', { class: 'hits' }),
+        meter: null,
+      };
       s.meter = el('div', { class: 'meter' }, s.me, el('em', { text: 'POWER!' }));
-      s.box = el('div', { class: `side s${i}` }, el('div', { class: 'life' }, s.lag, s.hp), el('div', { class: 'row' }, s.name, s.pips), s.meter, s.hits);
+      s.box = el(
+        'div',
+        { class: `side s${i}` },
+        el('div', { class: 'life' }, s.lag, s.hp),
+        el('div', { class: 'row' }, s.name, s.pips),
+        s.meter,
+        s.hits
+      );
       return s;
     };
     this.s = [side(0), side(1)];
@@ -18,7 +33,12 @@ export class Hud {
     this.plate = el('div', { class: 'plateau' });
     this.keys = el('div', { class: 'keys' });
     this.pause = el('button', { class: 'round pause', 'aria-label': 'Pause', html: ICON.pause, onclick: () => o.onpause() });
-    root.append(el('div', { class: 'bars' }, this.s[0].box, el('div', { class: 'mid' }, this.clock, this.pause), this.s[1].box), this.words, this.plate, this.keys);
+    root.append(
+      el('div', { class: 'bars' }, this.s[0].box, el('div', { class: 'mid' }, this.clock, this.pause), this.s[1].box),
+      this.words,
+      this.plate,
+      this.keys
+    );
   }
 
   start(match, names, o) {
@@ -36,7 +56,18 @@ export class Hud {
     this.keys.replaceChildren();
     if (!o.touch) {
       const key = (k, t) => el('span', {}, el('kbd', { text: k }), t);
-      const set = (a) => el('div', {}, key(a[0], 'move'), key(a[1], 'jump'), key(a[2], 'shield'), key(a[3], 'arms'), key(a[4], 'head'), key(a[5], 'tail'), key(a[6], 'POWER'));
+      const set = (a) =>
+        el(
+          'div',
+          {},
+          key(a[0], 'move'),
+          key(a[1], 'jump'),
+          key(a[2], 'shield'),
+          key(a[3], 'arms'),
+          key(a[4], 'head'),
+          key(a[5], 'tail'),
+          key(a[6], 'POWER')
+        );
       this.keys.append(set(['A D', 'W', 'S', 'F', 'G', 'H', 'T']), set(['← →', '↑', '↓', 'J', 'K', 'L', 'I']));
       this.keys.dataset.players = o.players;
     }

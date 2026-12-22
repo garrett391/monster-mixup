@@ -1,7 +1,13 @@
 // node test/screens.mjs phone|side|desk : walks through every screen and photographs it.
 import { play } from './serve.mjs';
 const kind = process.argv[2] ?? 'phone';
-const S = { phone: { w: 390, h: 720, touch: true }, small: { w: 360, h: 600, touch: true }, side: { w: 844, h: 390, touch: true }, desk: { w: 1280, h: 760, touch: false }, tablet: { w: 1024, h: 768, touch: true } }[kind];
+const S = {
+  phone: { w: 390, h: 720, touch: true },
+  small: { w: 360, h: 600, touch: true },
+  side: { w: 844, h: 390, touch: true },
+  desk: { w: 1280, h: 760, touch: false },
+  tablet: { w: 1024, h: 768, touch: true },
+}[kind];
 const { page, log, close } = await play(S);
 const shot = (n) => page.screenshot({ path: `shots/${kind}-${n}.jpg`, type: 'jpeg', quality: 82 });
 const t0 = Date.now();
@@ -37,5 +43,9 @@ await page.evaluate(() => window.game.state.match.skip());
 await page.waitForFunction(() => window.game.state.match.phase === 'fight');
 await page.waitForTimeout(1500);
 await shot('8fight');
-console.log(log.length ? `${log.length} messages` : 'no errors', 'frame', await page.evaluate(() => `${window.game.quality.k.toFixed(2)}`));
+console.log(
+  log.length ? `${log.length} messages` : 'no errors',
+  'frame',
+  await page.evaluate(() => `${window.game.quality.k.toFixed(2)}`)
+);
 await close();

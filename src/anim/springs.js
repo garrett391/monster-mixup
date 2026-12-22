@@ -8,9 +8,15 @@ export function spring(s, goal, hz, damp, dt) {
 }
 
 export function spring3(p, v, goal, hz, damp, dt) {
-  const w = 6.2832 * hz, d = 1 / (1 + 2 * damp * w * dt + w * w * dt * dt), k = dt * w * w;
-  v.x = (v.x + k * (goal.x - p.x)) * d; v.y = (v.y + k * (goal.y - p.y)) * d; v.z = (v.z + k * (goal.z - p.z)) * d;
-  p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
+  const w = 6.2832 * hz,
+    d = 1 / (1 + 2 * damp * w * dt + w * w * dt * dt),
+    k = dt * w * w;
+  v.x = (v.x + k * (goal.x - p.x)) * d;
+  v.y = (v.y + k * (goal.y - p.y)) * d;
+  v.z = (v.z + k * (goal.z - p.z)) * d;
+  p.x += v.x * dt;
+  p.y += v.y * dt;
+  p.z += v.z * dt;
 }
 
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);

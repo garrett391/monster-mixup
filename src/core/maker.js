@@ -5,17 +5,25 @@ import { buildMonster } from '../gen/build.js';
 const KEEP = 8;
 
 export class Maker {
-  constructor(grain = 1) {
+  // grain: how fine the finished sculpture is. rough: the quick sketch shown while it is being made.
+  constructor(grain = 1, rough = 2.6) {
     this.grain = grain;
+    this.rough = rough;
     this.cache = new Map();
     this.waiting = new Map();
     this.id = 0;
+    this.fine = this.helper();
+    this.quick = this.helper();
+  }
+
+  helper() {
     try {
-      this.worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-      this.worker.onmessage = (e) => this.done(e.data);
-      this.worker.onerror = () => this.fallback();
+      const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+      w.onmessage = (e) => this.done(e.data);
+      w.onerror = () => this.fallback();
+      return w;
     } catch {
-      this.worker = null;
+      return null;
     }
   }
 
@@ -25,22 +33,40 @@ export class Maker {
   }
 
   has(r) {
-    return this.cache.has(this.key(r));
+    return this.cache.get(this.key(r))?.ready === true;
   }
 
+  // The finished monster.
   get(r) {
     const key = this.key(r);
-    if (this.cache.has(key)) {
-      const p = this.cache.get(key);
+    let p = this.cache.get(key);
+    if (p) {
       this.cache.delete(key);
       this.cache.set(key, p);
       return p;
     }
-    const p = new Promise((ok, no) => {
-      if (!this.worker) {
+    p = this.ask(this.fine, r, this.grain);
+    p.then(
+      () => (p.ready = true),
+      () => this.cache.delete(key)
+    );
+    this.cache.set(key, p);
+    while (this.cache.size > KEEP) this.cache.delete(this.cache.keys().next().value);
+    return p;
+  }
+
+  // A rough one, fast.
+  sketch(r) {
+    return this.ask(this.quick, r, this.rough);
+  }
+
+  ask(worker, r, grain) {
+    const recipe = { ...r };
+    return new Promise((ok, no) => {
+      if (!worker) {
         setTimeout(() => {
           try {
-            ok(buildMonster({ ...r }, this.grain));
+            ok(buildMonster(recipe, grain));
           } catch (e) {
             no(e);
           }
@@ -48,13 +74,9 @@ export class Maker {
         return;
       }
       const id = ++this.id;
-      this.waiting.set(id, { ok, no, recipe: { ...r } });
-      this.worker.postMessage({ id, recipe: { ...r }, grain: this.grain });
+      this.waiting.set(id, { ok, no, recipe, grain });
+      worker.postMessage({ id, recipe, grain });
     });
-    p.catch(() => this.cache.delete(key));
-    this.cache.set(key, p);
-    while (this.cache.size > KEEP) this.cache.delete(this.cache.keys().next().value);
-    return p;
   }
 
   done({ id, data, error }) {
@@ -67,10 +89,10 @@ export class Maker {
 
   // If the browser will not allow a helper, do the work here instead.
   fallback() {
-    this.worker = null;
+    this.fine = this.quick = null;
     for (const w of this.waiting.values()) {
       try {
-        w.ok(buildMonster(w.recipe, this.grain));
+        w.ok(buildMonster(w.recipe, w.grain));
       } catch (e) {
         w.no(e);
       }

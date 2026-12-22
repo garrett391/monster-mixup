@@ -29,7 +29,17 @@ window.begin = (ra, rb, o = {}) => {
   window.match?.dispose();
   const recipes = [ra ? tidy(ra) : randomMonster(), rb ? tidy(rb) : randomMonster()];
   const told = (window.told = []);
-  const m = (window.match = new Match({ stage, post, sound, arsenal, recipes, data: recipes.map((q) => buildMonster(q, o.grain ?? 2.4)), players: o.players ?? 0, level: o.level ?? 'medium', tell: (k, i) => told.push([k, i, +m?.clock?.toFixed?.(1)]) }));
+  const m = (window.match = new Match({
+    stage,
+    post,
+    sound,
+    arsenal,
+    recipes,
+    data: recipes.map((q) => buildMonster(q, o.grain ?? 2.4)),
+    players: o.players ?? 0,
+    level: o.level ?? 'medium',
+    tell: (k, i) => told.push([k, i, +m?.clock?.toFixed?.(1)]),
+  }));
   if (o.skip) m.skip();
   return recipes.map(title);
 };
@@ -58,7 +68,16 @@ window.fightOut = (limit = 240, inputs = []) => {
     if (bad) break;
   }
   out.push(...m.f.map((f) => `${f.name} ${f.wins}`));
-  return { time: +t.toFixed(1), rounds: m.round, score: out, bad, quiet: +worst.toFixed(1), seen, over: m.over, told: window.told.map((q) => q[0]).join(' ') };
+  return {
+    time: +t.toFixed(1),
+    rounds: m.round,
+    score: out,
+    bad,
+    quiet: +worst.toFixed(1),
+    seen,
+    over: m.over,
+    told: window.told.map((q) => q[0]).join(' '),
+  };
 };
 
 window.step = (n = 1, inputs = []) => {

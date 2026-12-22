@@ -7,7 +7,20 @@ const NOTHING = { left: 0, right: 0, up: false, upNow: false, down: false, arm: 
 export class Showroom {
   constructor({ stage, arsenal, maker, sound }) {
     Object.assign(this, { stage, arsenal, maker, sound });
-    this.ghost = { x: 3.6, r: 1, top: 2.7, state: 'free', gone: false, guarding: false, weight: 1, hp: 100, easy: 1, pup: { y: 0 }, take: () => false, freeze() {} };
+    this.ghost = {
+      x: 3.6,
+      r: 1,
+      top: 2.7,
+      state: 'free',
+      gone: false,
+      guarding: false,
+      weight: 1,
+      hp: 100,
+      easy: 1,
+      pup: { y: 0 },
+      take: () => false,
+      freeze() {},
+    };
     this.f = null;
     this.want = null;
     this.busy = false;
@@ -36,11 +49,15 @@ export class Showroom {
           this.demo(what);
           continue;
         }
-        const data = await this.maker.get(recipe);
+        // a quick sketch first if the finished one is not ready, then the real thing slips into its place
+        const ready = this.maker.has(recipe);
+        const fine = this.maker.get(recipe);
+        const data = ready ? await fine : await this.maker.sketch(recipe);
         if (this.closed) break;
         if (this.want && this.maker.key(this.want.recipe) !== key) continue; // already changed their mind
         this.swap(data, recipe, key);
         this.demo(what);
+        if (!ready) fine.then((d) => this.key === key && this.f?.mesh.refine(d)).catch((e) => console.error(e));
       }
     } catch (e) {
       console.error(e);
@@ -116,7 +133,23 @@ export class Showroom {
       this.roar();
     } else if (k === 'regrow') {
       this.sound.play('go', 0.7);
-      for (let i = 0; i < 26; i++) fx.glow.add({ x: (Math.random() - 0.5) * 1.8, y: 0.3 + Math.random() * 1.6, z: 0.7, vx: 0, vy: 1.3 + Math.random(), vz: 0, life: 0.7 + Math.random() * 0.6, s0: 0.14, s1: 0.26, r: 0, c: [0.5, 1.5, 0.5], a: 0.9, tile: 0, fade: 0.3 });
+      for (let i = 0; i < 26; i++)
+        fx.glow.add({
+          x: (Math.random() - 0.5) * 1.8,
+          y: 0.3 + Math.random() * 1.6,
+          z: 0.7,
+          vx: 0,
+          vy: 1.3 + Math.random(),
+          vz: 0,
+          life: 0.7 + Math.random() * 0.6,
+          s0: 0.14,
+          s1: 0.26,
+          r: 0,
+          c: [0.5, 1.5, 0.5],
+          a: 0.9,
+          tile: 0,
+          fade: 0.3,
+        });
     } else {
       this.sound.play('prick', 1);
       fx.sparks(0.5, 1.8, 0.8, 16, '#ffe27a', 4.5);

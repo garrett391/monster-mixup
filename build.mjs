@@ -10,7 +10,14 @@ export const worker = {
   setup(b) {
     b.onResolve({ filter: /^worker:/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(7)), namespace: 'worker' }));
     b.onLoad({ filter: /.*/, namespace: 'worker' }, async (a) => {
-      const r = await esbuild.build({ entryPoints: [a.path], bundle: true, write: false, format: 'iife', minify: !dev, target: 'es2021' });
+      const r = await esbuild.build({
+        entryPoints: [a.path],
+        bundle: true,
+        write: false,
+        format: 'iife',
+        minify: !dev,
+        target: 'es2021',
+      });
       return { contents: r.outputFiles[0].text, loader: 'text' };
     });
   },
@@ -19,12 +26,35 @@ export const worker = {
 export async function build() {
   fs.rmSync('dist', { recursive: true, force: true });
   fs.mkdirSync('dist');
-  await esbuild.build({ entryPoints: ['src/main.js'], bundle: true, outfile: 'dist/game.js', format: 'iife', minify: !dev, sourcemap: false, target: ['es2021', 'safari15.4'], plugins: [worker], legalComments: 'none', logLevel: 'warning' });
+  await esbuild.build({
+    entryPoints: ['src/main.js'],
+    bundle: true,
+    outfile: 'dist/game.js',
+    format: 'iife',
+    minify: !dev,
+    sourcemap: false,
+    target: ['es2021', 'safari15.4'],
+    plugins: [worker],
+    legalComments: 'none',
+    logLevel: 'warning',
+  });
   // the two typefaces travel inside the page, so it needs nothing from anywhere else
-  const face = (family, weight, file) => `@font-face{font-family:'${family}';font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${file}`).toString('base64')}) format('woff2')}`;
-  const fonts = [face('Bungee', 400, 'bungee/files/bungee-latin-400-normal.woff2'), face('Baloo 2', 600, 'baloo-2/files/baloo-2-latin-600-normal.woff2'), face('Baloo 2', 800, 'baloo-2/files/baloo-2-latin-800-normal.woff2')].join('');
-  const css = await esbuild.transform(fs.readFileSync('src/ui/style.css', 'utf8'), { loader: 'css', minify: !dev, target: ['safari15.4'] });
-  fs.writeFileSync('dist/index.html', fs.readFileSync('src/index.html', 'utf8').replace('/*STYLE*/', () => fonts + css.code.trim()));
+  const face = (family, weight, file) =>
+    `@font-face{font-family:'${family}';font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${file}`).toString('base64')}) format('woff2')}`;
+  const fonts = [
+    face('Bungee', 400, 'bungee/files/bungee-latin-400-normal.woff2'),
+    face('Baloo 2', 600, 'baloo-2/files/baloo-2-latin-600-normal.woff2'),
+    face('Baloo 2', 800, 'baloo-2/files/baloo-2-latin-800-normal.woff2'),
+  ].join('');
+  const css = await esbuild.transform(fs.readFileSync('src/ui/style.css', 'utf8'), {
+    loader: 'css',
+    minify: !dev,
+    target: ['safari15.4'],
+  });
+  fs.writeFileSync(
+    'dist/index.html',
+    fs.readFileSync('src/index.html', 'utf8').replace('/*STYLE*/', () => fonts + css.code.trim())
+  );
   for (const f of ['parts.webp', 'sfx.mp3', 'fight.mp3', 'menu.mp3']) fs.copyFileSync(`assets/${f}`, `dist/${f}`);
   return fs.readdirSync('dist').map((f) => `${f} ${Math.round(fs.statSync(`dist/${f}`).size / 1024)} KB`);
 }

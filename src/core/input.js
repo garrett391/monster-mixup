@@ -1,7 +1,43 @@
 // Keyboard, gamepads and touch all end up as the same few buttons for player one and player two.
-const ONE = { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyF: 'arm', KeyG: 'head', KeyH: 'tail', KeyT: 'power', Space: 'arm' };
-const TWO = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyJ: 'arm', KeyK: 'head', KeyL: 'tail', KeyI: 'power', Numpad1: 'arm', Numpad2: 'head', Numpad3: 'tail', Numpad0: 'power' };
-const PAD = { 0: 'arm', 1: 'tail', 2: 'head', 3: 'power', 4: 'down', 5: 'down', 6: 'down', 7: 'power', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const ONE = {
+  KeyA: 'left',
+  KeyD: 'right',
+  KeyW: 'up',
+  KeyS: 'down',
+  KeyF: 'arm',
+  KeyG: 'head',
+  KeyH: 'tail',
+  KeyT: 'power',
+  Space: 'arm',
+};
+const TWO = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  KeyJ: 'arm',
+  KeyK: 'head',
+  KeyL: 'tail',
+  KeyI: 'power',
+  Numpad1: 'arm',
+  Numpad2: 'head',
+  Numpad3: 'tail',
+  Numpad0: 'power',
+};
+const PAD = {
+  0: 'arm',
+  1: 'tail',
+  2: 'head',
+  3: 'power',
+  4: 'down',
+  5: 'down',
+  6: 'down',
+  7: 'power',
+  12: 'up',
+  13: 'down',
+  14: 'left',
+  15: 'right',
+};
 
 export class Input {
   constructor() {
@@ -77,7 +113,17 @@ export class Input {
   read(p) {
     const h = (k) => (this.hold[p].get(k) ?? 0) > 0;
     const e = this.edge[p];
-    const out = { left: h('left') ? 1 : 0, right: h('right') ? 1 : 0, up: h('up'), upNow: e.has('up'), down: h('down'), arm: e.has('arm'), head: e.has('head'), tail: e.has('tail'), power: e.has('power') };
+    const out = {
+      left: h('left') ? 1 : 0,
+      right: h('right') ? 1 : 0,
+      up: h('up'),
+      upNow: e.has('up'),
+      down: h('down'),
+      arm: e.has('arm'),
+      head: e.has('head'),
+      tail: e.has('tail'),
+      power: e.has('power'),
+    };
     e.clear();
     return out;
   }

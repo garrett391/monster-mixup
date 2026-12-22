@@ -1,7 +1,11 @@
 // The rest of a match as a player sees it: power banner, knockout, winner, results, pause, credits.
 import { play } from './serve.mjs';
 const kind = process.argv[2] ?? 'phone';
-const S = { phone: { w: 390, h: 720, touch: true }, side: { w: 844, h: 390, touch: true }, desk: { w: 1280, h: 760, touch: false } }[kind];
+const S = {
+  phone: { w: 390, h: 720, touch: true },
+  side: { w: 844, h: 390, touch: true },
+  desk: { w: 1280, h: 760, touch: false },
+}[kind];
 const { page, log, close } = await play({ ...S, fresh: process.argv[3] !== 'keep' });
 const shot = (n) => page.screenshot({ path: `shots/${kind}-${n}.jpg`, type: 'jpeg', quality: 82 });
 await page.waitForFunction(() => !document.querySelector('#veil').classList.contains('on'));
@@ -58,6 +62,12 @@ await page.waitForFunction(() => window.game.state.match?.over, null, { timeout:
 await page.waitForTimeout(700);
 await shot('a7over');
 await page.click('.big:has-text("AGAIN")');
-await page.waitForFunction(() => window.game.state.mode === 'fight' && !document.querySelector('#veil').classList.contains('on') && window.game.state.match && !window.game.state.match.over);
+await page.waitForFunction(
+  () =>
+    window.game.state.mode === 'fight' &&
+    !document.querySelector('#veil').classList.contains('on') &&
+    window.game.state.match &&
+    !window.game.state.match.over
+);
 console.log('rematch ok;', log.length, 'messages');
 await close();

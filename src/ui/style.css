@@ -41,6 +41,10 @@ input {
   background: none;
   padding: 0;
 }
+input {
+  -webkit-user-select: text;
+  user-select: text;
+}
 button {
   cursor: pointer;
   touch-action: manipulation;
@@ -1015,7 +1019,8 @@ svg {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  padding: 0 calc(env(safe-area-inset-right) + var(--u) * 16) calc(env(safe-area-inset-bottom) + var(--u) * 16) calc(env(safe-area-inset-left) + var(--u) * 16);
+  padding: 0 calc(env(safe-area-inset-right) + var(--u) * 16) calc(env(safe-area-inset-bottom) + var(--u) * 16)
+    calc(env(safe-area-inset-left) + var(--u) * 16);
 }
 .stick,
 .hit {
@@ -1222,10 +1227,8 @@ svg {
   height: calc(var(--u) * 124);
   border-radius: 50% 50% 48% 48% / 60% 60% 40% 40%;
   background:
-    radial-gradient(circle at 30% 65%, #3c7a35 0 12%, #0000 13%),
-    radial-gradient(circle at 68% 42%, #3c7a35 0 15%, #0000 16%),
-    radial-gradient(circle at 60% 82%, #3c7a35 0 9%, #0000 10%),
-    radial-gradient(circle at 36% 28%, #3c7a35 0 8%, #0000 9%),
+    radial-gradient(circle at 30% 65%, #3c7a35 0 12%, #0000 13%), radial-gradient(circle at 68% 42%, #3c7a35 0 15%, #0000 16%),
+    radial-gradient(circle at 60% 82%, #3c7a35 0 9%, #0000 10%), radial-gradient(circle at 36% 28%, #3c7a35 0 8%, #0000 9%),
     linear-gradient(105deg, #c9f07a, #7fbf3a 70%, #4d8a2a);
   transform-origin: 50% 96%;
   animation: hatch 1.1s infinite;
