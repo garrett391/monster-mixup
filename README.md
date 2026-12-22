@@ -55,4 +55,12 @@ Every sound is a real recording with a Creative Commons or public domain licence
 "Sound credits" and in `src/core/sounds.json`. The mixes in `assets/*.mp3` include CC BY-SA 3.0 recordings by
 Wildfire Games, so those three files are shared under CC BY-SA 3.0 as well.
 
+The finished sound files are here, and that is all the game needs. The raw recordings are not, because they are large.
+Only to remix the sounds: download these three public GitHub projects, laid out as at the top of `audio/build.py`, and run
+`SOUNDS=/folder/with/them python3 audio/build.py` (needs Python with numpy and scipy, and ffmpeg).
+
+- `lavenderdotpet/CC0-Public-Domain-Sounds`
+- `arianne/stendhal` (only the recordings listed in the credits; others there have different licences)
+- `0ad/0ad`
+
 Typefaces: Bungee and Baloo 2, SIL Open Font License.
