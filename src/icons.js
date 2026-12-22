@@ -141,7 +141,7 @@ function shoot([kind, name, o]) {
             twist: 24,
           }
     );
-  if (kind === 'preset' || kind === 'body' || kind === 'heads') {
+  if (kind === 'preset' || kind === 'body' || kind === 'heads' || kind === 'face') {
     pup.play(moves.roar);
     run(0.95);
   } else run(0.8);
@@ -162,6 +162,12 @@ function shoot([kind, name, o]) {
     pts = muzzle(R.heads[0]);
     pad = kind === 'color' ? 0.2 : 0.16;
     yaw = 8;
+  }
+  if (kind === 'face') {
+    // the open jaw hangs below the points of a shut one; room all around, because phones cut icons into circles
+    pts = muzzle(R.heads[0]).map((p) => p.add(new THREE.Vector3(-0.02, -0.21, 0)));
+    pad = 0.4;
+    yaw = 16;
   }
   if (kind === 'heads') {
     for (const H of R.heads) pts.push(...muzzle(H));
@@ -255,4 +261,6 @@ window.make = (only) => {
   });
   return { url: out.toDataURL('image/webp', 0.86), at, cols: COLS, rows, size: SIZE };
 };
+// One roaring head for the icon of the game: tools/badge.mjs puts it on a sunset.
+window.face = (o) => shoot(['face', '', o]).toDataURL('image/png');
 window.ready = true;

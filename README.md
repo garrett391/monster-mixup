@@ -27,6 +27,19 @@ game with that monster on screen, to fight or to keep. There is room for 40 favo
   part goes at the end of `LINE` in `src/net/gift.js`.
 - Favorites belong to one browser. On an iPhone, a game opened from a home screen icon has its own.
 
+## On a home screen, and in a chat
+
+A phone or tablet can keep the game on its home screen: **Add to Home Screen** in the share menu of an iPhone, **Add to
+Home screen** or **Install** in the menu of the browser on Android. There it has its own icon and opens without the bars
+of the browser, so the fight gets the whole screen. It still needs the internet.
+
+In most chat apps a link to the game, with or without a monster in it, shows a picture of the game.
+
+- `node tools/badge.mjs` photographs the icon and that picture again, from the game itself. Do that after changing the
+  logo or the first ready-made monster.
+- A chat app fetches the picture itself, so the page gives its whole address. That starts with `homepage` in
+  `package.json`: change it there if the game moves.
+
 ## Two devices
 
 Tap **2 PLAYERS** on both. One taps **GET A CODE** and gets four letters, the other taps **TYPE A CODE** and enters them

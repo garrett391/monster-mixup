@@ -4,7 +4,15 @@ import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 import { build } from '../build.mjs';
 
-const TYPE = { html: 'text/html', js: 'text/javascript', webp: 'image/webp', mp3: 'audio/mpeg' };
+const TYPE = {
+  html: 'text/html',
+  js: 'text/javascript',
+  webp: 'image/webp',
+  mp3: 'audio/mpeg',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webmanifest: 'application/manifest+json',
+};
 // setup: something to run in every page before the game starts. The answer's `another` opens a second device.
 export async function play({ w = 390, h = 720, touch = true, scale = 1, fresh = true, setup } = {}) {
   if (fresh) await build();

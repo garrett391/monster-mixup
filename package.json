@@ -1,7 +1,8 @@
 {
   "name": "monster-mixup",
   "version": "1.0.0",
-  "description": "",
+  "description": "An arcade fighting game about giant monsters made of mixed-up parts",
+  "homepage": "https://garrett391.github.io/monster-mixup/",
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",

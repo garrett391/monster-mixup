@@ -4,7 +4,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { build } from '../build.mjs';
 
-const TYPE = { html: 'text/html', js: 'text/javascript', webp: 'image/webp', mp3: 'audio/mpeg' };
+const TYPE = {
+  html: 'text/html',
+  js: 'text/javascript',
+  webp: 'image/webp',
+  mp3: 'audio/mpeg',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webmanifest: 'application/manifest+json',
+};
 await build();
 const port = Number(process.env.PORT ?? 8080);
 http

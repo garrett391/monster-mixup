@@ -27,10 +27,15 @@ export const worker = {
 // Phones keep files they have seen. So every address ends in a stamp made from the file's contents: a changed file gets
 // a new address and is fetched again, and pictures, sounds and script always belong to the same release.
 const ASSETS = ['parts.webp', 'sfx.mp3', 'fight.mp3', 'menu.mp3'];
+// What the game looks like from outside (tools/badge.mjs): on a home screen, on the tab of a browser, and under a link
+// in a chat. Chat apps fetch that last picture themselves, so it needs the whole address: `homepage` in package.json.
+const BADGES = ['icon.png', 'icon-small.png', 'card.jpg'];
 export const stamp = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10);
+const stampAll = (files) => Object.fromEntries(files.map((f) => [f, stamp(fs.readFileSync(`assets/${f}`))]));
 
 export async function build() {
-  const stamps = Object.fromEntries(ASSETS.map((f) => [f, stamp(fs.readFileSync(`assets/${f}`))]));
+  const stamps = stampAll(ASSETS);
+  const badges = stampAll(BADGES);
   fs.rmSync('dist', { recursive: true, force: true });
   fs.mkdirSync('dist');
   await esbuild.build({
@@ -59,14 +64,34 @@ export async function build() {
     minify: !dev,
     target: ['safari15.4'],
   });
-  fs.writeFileSync(
-    'dist/index.html',
-    fs
-      .readFileSync('src/index.html', 'utf8')
-      .replace('/*STYLE*/', () => fonts + css.code.trim().replaceAll('parts.webp', `parts.webp?v=${stamps['parts.webp']}`))
-      .replace('"game.js"', `"game.js?v=${stamp(fs.readFileSync('dist/game.js'))}"`)
-  );
-  for (const f of ASSETS) fs.copyFileSync(`assets/${f}`, `dist/${f}`);
+  // Lets a phone put the game on its home screen, where it opens without the bars of the browser.
+  const icon = (f, sizes, purpose) => ({ src: `${f}?v=${badges[f]}`, sizes, type: 'image/png', purpose });
+  const manifest = JSON.stringify({
+    name: 'Monster Mix-Up',
+    short_name: 'Monster Mix-Up',
+    description: 'Build a giant monster out of mixed-up parts and battle through a city that breaks.',
+    categories: ['games'],
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    background_color: '#140b26',
+    theme_color: '#140b26',
+    icons: [
+      icon('icon-small.png', '192x192', 'any'),
+      icon('icon.png', '512x512', 'any'),
+      icon('icon.png', '512x512', 'maskable'),
+    ],
+  });
+  fs.writeFileSync('dist/app.webmanifest', manifest);
+  const home = JSON.parse(fs.readFileSync('package.json', 'utf8')).homepage.replace(/\/*$/, '/');
+  const named = { ...badges, 'app.webmanifest': stamp(manifest), 'game.js': stamp(fs.readFileSync('dist/game.js')) };
+  let page = fs
+    .readFileSync('src/index.html', 'utf8')
+    .replace('/*STYLE*/', () => fonts + css.code.trim().replaceAll('parts.webp', `parts.webp?v=${stamps['parts.webp']}`))
+    .replaceAll('"HOME/', `"${home}`);
+  for (const [f, v] of Object.entries(named)) page = page.replaceAll(`${f}"`, `${f}?v=${v}"`);
+  fs.writeFileSync('dist/index.html', page);
+  for (const f of [...ASSETS, ...BADGES]) fs.copyFileSync(`assets/${f}`, `dist/${f}`);
   return fs.readdirSync('dist').map((f) => `${f} ${Math.round(fs.statSync(`dist/${f}`).size / 1024)} KB`);
 }
 if (process.argv[1].endsWith('build.mjs')) console.log((await build()).join('\n'));

@@ -16,7 +16,15 @@ const BROWSER = process.env.TRAILER_BROWSER ?? 'C:/Program Files (x86)/Microsoft
 fs.mkdirSync(OUT, { recursive: true });
 
 // The finished game (npm run build), served from this computer only.
-const TYPE = { html: 'text/html', js: 'text/javascript', webp: 'image/webp', mp3: 'audio/mpeg' };
+const TYPE = {
+  html: 'text/html',
+  js: 'text/javascript',
+  webp: 'image/webp',
+  mp3: 'audio/mpeg',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webmanifest: 'application/manifest+json',
+};
 export async function serve() {
   const dist = path.join(ROOT, 'dist');
   if (!fs.existsSync(`${dist}/index.html`)) throw new Error('build the game first: npm run build');

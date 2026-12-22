@@ -561,6 +561,8 @@ document.addEventListener('visibilitychange', () => {
   } else sound.wake();
 });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
+// Some phones offer to put the game on the home screen with a bar across the buttons. Their menu offers the same.
+addEventListener('beforeinstallprompt', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 addEventListener('resize', shape);
 new ResizeObserver(size).observe(view);
