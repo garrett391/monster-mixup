@@ -19,7 +19,7 @@ Then open the address it prints. A phone or tablet on the same wifi can open the
 
 ## Two devices
 
-Tap **2 DEVICES** on both. One taps **START A GAME** and gets four letters, the other taps **JOIN A GAME** and types them
+Tap **2 PLAYERS** on both. One taps **GET A CODE** and gets four letters, the other taps **TYPE A CODE** and enters them
 (or opens the link from **SEND A LINK**). Any mix of phone, tablet and computer works. Both build at the same time, and the
 one who started also picks the time of day.
 

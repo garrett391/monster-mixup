@@ -167,7 +167,7 @@ voice('kraken', mix(L('fa:elephant_trained1', 1, 0.5, 0.2, 2.0), L('fa:elephant_
       [mix(L('fa:elephant_death2', 1, 0.6, 0.4, 1.1), L('goo:slime_10', 0.6, 0.5), long=1.0, loud=0.34, out=0.2, **V), mix(L('fa:elephant_select2', 1, 0.55, 0.3, 0.9), L('goo:bubble_02', 0.7, 0.6), long=0.95, loud=0.34, out=0.2, **V)])
 # ---- announcer and buttons ----
 for n in ('round_1', 'round_2', 'final_round', 'fight', 'winner', 'you_win', 'choose_your_character', 'flawless_victory', 'time', 'combo', 'prepare_yourself', 'player_1', 'player_2'): S['say_' + n] = mix(L(f'say:{n}'), k=1.8, loud=0.34, level=0.92, out=0.05, low=0.5)
-S['click'] = mix(L('ui:switch3'), loud=0.16, level=0.5); S['pick'] = mix(L('if:drop_002'), L('imp:impactSoft_medium_001', 0.7, 1), loud=0.22, level=0.6); S['go'] = mix(L('if:confirmation_002'), L('imp:impactSoft_heavy_001', 0.8, 1), loud=0.28, level=0.7); S['back'] = mix(L('if:back_002'), loud=0.18, level=0.5); S['empty'] = mix(L('if:error_004'), loud=0.14, level=0.4)
+S['click'] = mix(L('ui:switch3'), loud=0.16, level=0.5); S['pick'] = mix(L('if:drop_002'), L('imp:impactSoft_medium_001', 0.7, 1), loud=0.22, level=0.6); S['go'] = mix(L('if:confirmation_002'), L('imp:impactSoft_heavy_001', 0.8, 1), loud=0.28, level=0.7); S['empty'] = mix(L('if:error_004'), loud=0.14, level=0.4)
 S['build'] = mix(L('goo:slime_09', 1, 0.7), L('imp:impactSoft_heavy_002', 0.8, 0.9), L('sw:Swish 6', 0.6, 0.5), long=0.6, loud=0.26)
 
 def write(name, y, rate, ch=1):

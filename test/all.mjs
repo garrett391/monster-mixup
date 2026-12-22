@@ -7,6 +7,7 @@ const jobs = [
   ['every sound exists and starts on time', ['test/sounds.mjs']],
   ['every choice in the builder works', ['test/builder.mjs']],
   ['picture quality adapts to the device', ['test/quality.mjs']],
+  ['the title does not flicker', ['test/flicker.mjs']],
   ['a whole match works on a phone', ['test/after.mjs', 'phone']],
   ['two players can share a screen', ['test/two.mjs']],
   ['two devices see the same fight', ['test/twin.mjs']],

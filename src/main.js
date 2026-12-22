@@ -68,10 +68,24 @@ const arsenal = new Arsenal(stage.scene, stage.fx, stage.ground, stage.city);
 const room = new Showroom({ stage, arsenal, maker, sound });
 const seed = 1 + Math.floor(Math.random() * 900);
 
+// Giving the picture a new size wipes it, so that waits until the moment before the next one is drawn. Anywhere else the
+// screen shows a blank picture in between: a flash.
+let resize = false;
 const size = () => {
   const w = view.clientWidth;
   const h = view.clientHeight;
   if (!w || !h) return;
+  resize = true;
+  stage.cam.aspect = w / h;
+  stage.cam.updateProjectionMatrix();
+};
+function draw() {
+  if (resize) fitPicture(view.clientWidth, view.clientHeight);
+  post.render(stage.scene, stage.cam);
+}
+function fitPicture(w, h) {
+  if (!w || !h) return;
+  resize = false;
   const d = Math.min(devicePixelRatio || 1, small ? 1.75 : 2) * quality.k;
   const W = Math.max(2, Math.round(w * d));
   const H = Math.max(2, Math.round(h * d));
@@ -79,9 +93,7 @@ const size = () => {
     renderer.setSize(W, H, false);
     post.size(W, H);
   }
-  stage.cam.aspect = w / h;
-  stage.cam.updateProjectionMatrix();
-};
+}
 const quality = new Quality(size, small ? 0.85 : 1);
 
 function shape() {
@@ -120,7 +132,7 @@ const builder = new Builder($('#build'), {
 // A photograph of the monster on show: small and square for the shelf, or the whole picture for the versus screen.
 function snap(square, wide = 720) {
   room.flush();
-  post.render(stage.scene, stage.cam);
+  draw();
   const c = document.createElement('canvas');
   const { width: w, height: h } = canvas;
   const s = square ? Math.min(w, h) : 0;
@@ -167,6 +179,7 @@ const party = new Party({
   plan: () => ({ arena: save.get('arena'), seed: seed + Math.floor(Math.random() * 50) }),
   build: () => build(0),
   fight: (plan) => fight(plan),
+  together: () => start(2),
   leave() {
     // only my own monster comes home with me
     state.picks = [save.recipe('last') ?? { ...PRESETS[0] }, save.recipe('enemy')];
@@ -469,8 +482,7 @@ const speaker = () => {
   $('#sound').setAttribute('aria-pressed', String(!save.get('mute')));
 };
 $('#one').onclick = () => start(1);
-$('#two').onclick = () => start(2);
-$('#apart').onclick = () => (sound.wake(), sound.play('go'), party.open());
+$('#two').onclick = () => (sound.wake(), sound.play('go'), party.open());
 $('#about').onclick = credits;
 $('#sound').onclick = () => {
   save.set('mute', !save.get('mute'));
@@ -558,7 +570,7 @@ function frame(now) {
     }
     room.flush();
   }
-  post.render(stage.scene, stage.cam);
+  draw();
   if (!state.paused) quality.sample(dt);
 }
 

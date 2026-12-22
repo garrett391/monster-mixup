@@ -50,7 +50,7 @@ export class Builder {
     this.top = el(
       'header',
       {},
-      this.round('back', 'Back', () => (this.sound.play('back'), this.onback())),
+      this.round('back', 'Back', () => (this.sound.back(), this.onback())),
       el('div', { class: 'plate' }, this.who, this.nameBox),
       this.keepBtn
     );
@@ -185,7 +185,7 @@ export class Builder {
           class: 'bin',
           'aria-label': 'Forget this monster',
           html: ICON.trash,
-          onclick: () => (this.sound.play('back'), save.drop(m.id), this.drawGrid()),
+          onclick: () => (this.sound.back(), save.drop(m.id), this.drawGrid()),
         });
         grid.append(this.cell(art, m.called || title(m), false, () => this.take(m), bin));
       }

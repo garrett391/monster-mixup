@@ -1462,14 +1462,12 @@ input.code {
 }
 .duo {
   display: grid;
-  gap: calc(var(--u) * 15);
-}
-[data-shape='wide'] .duo {
   grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 14);
 }
-[data-shape='wide'] .duo .big {
+.duo .big {
   padding-inline: 0;
-  font-size: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 18);
 }
 [data-shape='wide'] #sheet.clear .paper {
   width: min(100%, calc(var(--u) * 560));

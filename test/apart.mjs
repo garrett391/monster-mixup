@@ -30,8 +30,8 @@ const fighting = async (p) => {
   await open(p);
 };
 const code = async (p) => {
-  await p.click('#apart');
-  await press(p, 'START');
+  await p.click('#two');
+  await press(p, 'GET A CODE');
   await p.waitForSelector('div.code');
   return p.evaluate(() => document.querySelector('div.code').textContent);
 };
@@ -50,8 +50,8 @@ process.exit(bad || log.length ? 1 : 0);
 async function fight() {
   // ---- a wrong code, then the right one ----
   const word = await code(A);
-  await B.click('#apart');
-  await press(B, 'JOIN');
+  await B.click('#two');
+  await press(B, 'TYPE A CODE');
   await B.fill('input.code', word === 'BBBB' ? 'CCCC' : 'BBBB');
   await press(B, 'JOIN');
   await says(B, 'NOBODY');
@@ -142,8 +142,8 @@ async function fight() {
 async function leave() {
   // ---- one leaves while the other waits ----
   const first = await code(A);
-  await B.click('#apart');
-  await press(B, 'JOIN');
+  await B.click('#two');
+  await press(B, 'TYPE A CODE');
   await B.fill('input.code', first);
   await press(B, 'JOIN');
   await both(building);

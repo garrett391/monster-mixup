@@ -4,6 +4,7 @@ for (const [name, S] of Object.entries({ tablet: { w: 1024, h: 768 }, side: { w:
   const { page, log, close } = await play({ ...S, touch: true, fresh: name === 'tablet' });
   await page.waitForFunction(() => !document.querySelector('#veil').classList.contains('on'));
   await page.click('#two');
+  await page.click('.big:has-text("THIS SCREEN")');
   await page.waitForTimeout(700);
   await page.click('.go');
   await page.waitForFunction(() => window.game.room.f && !window.game.room.busy);

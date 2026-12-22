@@ -22,7 +22,7 @@ const recipe = (r) => {
 const photo = (p) => (/^data:image\/jpeg;base64,[\w+/=]+$/.test(p) ? p : '');
 
 export class Party {
-  // o: card(...), uncard(), big(text, fn, cls), plan(), build(), fight(plan), leave(), pause(), resume(), refresh(), note(text),
+  // o: card(...), uncard(), big(text, fn, cls), together(), plan(), build(), fight(plan), leave(), pause(), resume(), refresh(), note(text),
   //    state (the game's: picks, pics, match, paused)
   constructor(o) {
     this.o = o;
@@ -45,17 +45,23 @@ export class Party {
   }
 
   // ---- finding each other ----
+  // Two players: on this screen, or each on their own.
   open() {
     const { card, big, uncard } = this.o;
     this.leave();
     card(
-      el('h2', { text: 'TWO DEVICES' }),
-      el('p', { text: 'Each of you plays on your own phone, tablet or computer. One starts, the other joins.' }),
+      el('h2', { text: '2 PLAYERS' }),
       el(
         'div',
         { class: 'acts' },
-        big('START A GAME', () => this.host()),
-        big('JOIN A GAME', () => this.ask(), 'two'),
+        big('THIS SCREEN', () => this.o.together()),
+        el('p', { text: 'or on two devices' }),
+        el(
+          'div',
+          { class: 'duo' },
+          big('GET A CODE', () => this.host(), 'two'),
+          big('TYPE A CODE', () => this.ask(), 'far')
+        ),
         big('BACK', uncard, 'plain')
       )
     );
@@ -105,7 +111,7 @@ export class Party {
     card(
       el('h2', { text: 'YOUR CODE' }),
       el('div', { class: 'code', 'aria-label': [...code].join(' ') }, ...[...code].map((c) => el('b', { text: c }))),
-      el('p', { text: 'On the other device tap 2 DEVICES, then JOIN A GAME, and type these letters.' }),
+      el('p', { text: 'On the other device tap 2 PLAYERS, then TYPE A CODE, and put in these letters.' }),
       el('div', { class: 'acts' }, navigator.share || navigator.clipboard ? send : null, this.stop())
     );
   }

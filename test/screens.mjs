@@ -16,6 +16,11 @@ console.log('ready after', ((Date.now() - t0) / 1000).toFixed(1), 's');
 await page.waitForTimeout(1500);
 await shot('1title');
 await page.click(process.argv[3] === '2' ? '#two' : '#one');
+if (process.argv[3] === '2') {
+  await page.waitForTimeout(300);
+  await shot('1two');
+  await page.click('.big:has-text("THIS SCREEN")');
+}
 await page.waitForTimeout(1500);
 await shot('2build');
 await page.click('.tab[data-k="head"]');

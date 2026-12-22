@@ -55,7 +55,7 @@ export class Showroom {
         const data = ready ? await fine : await this.maker.sketch(recipe);
         if (this.closed) break;
         if (this.want && this.maker.key(this.want.recipe) !== key) continue; // already changed their mind
-        this.swap(data, recipe, key);
+        this.swap(data, recipe, key, what === 'quiet');
         this.demo(what);
         if (!ready) fine.then((d) => this.key === key && this.f?.mesh.refine(d)).catch((e) => console.error(e));
       }
@@ -65,7 +65,8 @@ export class Showroom {
     this.busy = false;
   }
 
-  swap(data, recipe, key) {
+  // quiet: a different monster because of a different screen, not because somebody just changed a part
+  swap(data, recipe, key, quiet) {
     const had = !!this.f;
     this.drop();
     this.key = key;
@@ -78,7 +79,7 @@ export class Showroom {
       const fx = this.stage.fx;
       for (const y of [0.4, 1.3, 2.2]) fx.puff(0, y, 0.7, 5, 0.55, '#efe2ff', 0.65);
       fx.ring(0, 1.4, 0.9, 3.4, '#ffe9a8', 0.3);
-      this.sound.play('build', 0.9);
+      if (!quiet) this.sound.play('build', 0.9);
     }
     this.onshow?.();
   }

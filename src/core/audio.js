@@ -155,6 +155,11 @@ export class Sound {
     return { src, g };
   }
 
+  // Going back is the same click as going on, only lower.
+  back() {
+    this.play('click', 1, 0, { rate: 0.72 });
+  }
+
   stop(name) {
     const q = this.playing.get(name)?.shift();
     if (q) this.fade(q, 0.12);
