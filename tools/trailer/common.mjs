@@ -42,4 +42,10 @@ export const launch = () =>
     ],
   });
 
+// The announcer's lines: where each is in assets/sfx.mp3.
+export const SOUNDS = JSON.parse(fs.readFileSync(`${ROOT}/src/core/sounds.json`, 'utf8'));
+export const SPOKEN = Object.entries(SOUNDS.at)
+  .filter(([name]) => name.startsWith('say_'))
+  .map(([name, [at, len]]) => ({ name, at, len }));
+
 export const readLog = (shot) => JSON.parse(fs.readFileSync(`${OUT}/${shot}/log.json`, 'utf8'));

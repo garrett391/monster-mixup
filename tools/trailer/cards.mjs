@@ -1,8 +1,8 @@
 // The words, in the look of the game's own logo. They have the screen to themselves, between the clips.
-// node tools/trailer/cards.mjs    ->  out/card-<name>/0000.png ... (they slam in, then stand still) and out/frame.png
+// node tools/trailer/cards.mjs    ->  out/card-<name>/0000.png ... (they slam in, then stand still) and out/frame-<name>.png
 import fs from 'node:fs';
 import { OUT, ROOT, launch } from './common.mjs';
-import { DESK, PHONE } from './edit.mjs';
+import { DESK, PAIR, PHONE } from './edit.mjs';
 import { PARTS } from '../../src/fight/catalog.js';
 
 const mixes = Object.values(PARTS).reduce((n, p) => n * Object.keys(p).length, 1);
@@ -12,8 +12,8 @@ if (mixes < 50e6) throw new Error(`the card says over 50 million, the game has $
 const CARDS = {
   build: ['BUILD A', 'MONSTER'],
   mixes: ['OVER', '50 MILLION', 'MONSTERS TO MIX'],
-  wreck: ['THEN WRECK', 'THE CITY'],
-  kids: ['THESE TWO WERE DREAMED UP', 'BY KIDS'],
+  fight: ['NOW LET THEM', 'FIGHT!'],
+  devices: ['ONE FIGHT', 'TWO DEVICES'],
 };
 export const SLAM = 14; // pictures
 
@@ -65,13 +65,15 @@ for (const [name, [a, big, b]] of Object.entries(CARDS)) {
 }
 // Two windows for the clips to play behind.
 const hole = (b, more = '') => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.r}" ${more}/>`;
-await show(`<svg class="frame" width="1920" height="1080"><defs>
+for (const [name, [big, small]] of Object.entries(PAIR)) {
+  await show(`<svg class="frame" width="1920" height="1080"><defs>
   <radialGradient id="g"><stop stop-color="#4b2f86"/><stop offset=".6" stop-color="#24163f"/><stop offset="1" stop-color="#140b26"/></radialGradient>
   <mask id="m"><rect width="1920" height="1080" fill="#fff"/>${hole(DESK)}${hole(PHONE)}</mask></defs>
   <rect width="1920" height="1080" fill="url(#g)" mask="url(#m)"/>
   ${hole(DESK, 'fill="none" stroke="#ff6a2b" stroke-width="10"')}${hole(PHONE, 'fill="none" stroke="#2fb7ff" stroke-width="10"')}</svg>
-  <div class="frame"><h2 style="left:${DESK.x}px;width:${DESK.w}px;top:62px"><p style="font-size:92px">PLAY A FRIEND</p>
-  <p style="font-size:42px;color:#fff4dc;text-shadow:0 4px 0 #140b26;margin-top:14px">ON ONE SCREEN OR TWO</p></h2></div>`);
-await page.screenshot({ path: `${OUT}/frame.png`, omitBackground: true });
+  <div class="frame"><h2 style="left:${DESK.x}px;width:${DESK.w}px;top:62px"><p style="font-size:92px">${big}</p>
+  <p style="font-size:42px;color:#fff4dc;text-shadow:0 4px 0 #140b26;margin-top:14px">${small}</p></h2></div>`);
+  await page.screenshot({ path: `${OUT}/frame-${name}.png`, omitBackground: true });
+}
 await browser.close();
 console.log(`cards: ${Object.keys(CARDS).join(' ')} (${mixes.toLocaleString('en')} mixes)`);

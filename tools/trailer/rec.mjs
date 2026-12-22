@@ -1,7 +1,7 @@
 // The recorder: plays the real game on a virtual clock and saves
 //   out/<shot>/00000.jpg ...   one picture per 1/60 s of game time
 //   out/<shot>/sound.wav       the game's own sounds over the same time, without the music
-//   out/<shot>/log.json        how long it is and its marks (moments a shot names)
+//   out/<shot>/log.json        how long it is, its marks (moments a shot names) and what the announcer says when
 //
 // The clock: performance.now, Date.now, requestAnimationFrame and the timers are replaced, and the page only moves when
 // it is stepped. However long a picture takes, the game sees exactly 1/60 s. CSS animations are put on the same clock.
@@ -9,7 +9,7 @@
 // The sound: the game's AudioContext becomes an OfflineAudioContext that reads the virtual clock, so every roar and
 // thud is planned at the moment it happens and then rendered in one go, in step with the pictures.
 import fs from 'node:fs';
-import { FPS, OUT, SR, launch, serve } from './common.mjs';
+import { FPS, OUT, SPOKEN, SR, launch, serve } from './common.mjs';
 
 const DT = 1000 / FPS;
 
@@ -66,7 +66,28 @@ const AUDIO = (seconds) => `(() => {
     createGain() { const g = super.createGain(); if (++this.knobs === 4) g.connect = (to) => to; return g; }
   }
   window.AudioContext = window.webkitAudioContext = Clocked;
+  // a list of every sound: when, and which piece of the sound file
+  window.__played = [];
+  const { start } = AudioBufferSourceNode.prototype;
+  AudioBufferSourceNode.prototype.start = function (when = 0, from = 0, len = 0) {
+    window.__played.push([when, from, len]);
+    return start.apply(this, arguments);
+  };
 })();`;
+
+// Smooth scrolling runs on the browser's own clock, which stands still here. The same glide, on the game's clock.
+const SCROLL = `Element.prototype.scrollIntoView = function () {
+  const box = this.parentElement;
+  const from = box.scrollLeft;
+  const to = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, this.offsetLeft - box.offsetLeft + (this.offsetWidth - box.clientWidth) / 2));
+  const t0 = performance.now();
+  const glide = (t) => {
+    const k = Math.min(1, (t - t0) / 300);
+    box.scrollLeft = from + (to - from) * k * k * (3 - 2 * k);
+    if (k < 1) requestAnimationFrame(glide);
+  };
+  requestAnimationFrame(glide);
+};`;
 
 // A finger or a mouse pointer, as a screen recording shows it.
 const HAND = `(() => {
@@ -99,7 +120,7 @@ export async function studio({ setup } = {}) {
         hasTouch: touch,
         isMobile: touch,
       });
-      for (const code of [CLOCK, AUDIO(seconds), HAND]) await context.addInitScript(code);
+      for (const code of [CLOCK, AUDIO(seconds), SCROLL, HAND]) await context.addInitScript(code);
       if (setup) await context.addInitScript(...setup);
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
@@ -227,7 +248,18 @@ class Device {
       );
     fs.writeFileSync(`${this.dir}/sound.wav`, wav(Buffer.concat(parts)));
     const { frame: frames, marks, errors } = this;
-    fs.writeFileSync(`${this.dir}/log.json`, JSON.stringify({ frames, marks, errors }, null, 1));
+    // the announcer's lines, in seconds of film: [line, from, to]. One that began before the film did starts below zero.
+    const said = [];
+    for (const [when, from, len] of await this.run(() => window.__played)) {
+      const line = SPOKEN.find((s) => Math.abs(s.len - len) < 1e-6 && Math.abs(s.at - from) < 0.2);
+      let film = 0;
+      for (const [a, b] of line ? this.runs : []) {
+        const t = film + when - a / 1000;
+        if (when * 1000 < b && (when + len) * 1000 > a) said.push([line.name, +t.toFixed(3), +(t + len).toFixed(3)]);
+        film += (b - a) / 1000;
+      }
+    }
+    fs.writeFileSync(`${this.dir}/log.json`, JSON.stringify({ frames, marks, said, errors }, null, 1));
     console.log(
       `${this.name}: ${frames} pictures, ${(frames / FPS).toFixed(1)} s${errors.length ? `, ${errors.length} ERRORS` : ''}`
     );

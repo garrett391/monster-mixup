@@ -4,6 +4,8 @@
 // filming starts: who fights, where they stand, a full power bar.
 import { PeerServer } from 'peer';
 import { FPS } from './common.mjs';
+import { CUTS, DROP, PICK } from './edit.mjs';
+import { PRESETS } from '../../src/fight/catalog.js';
 import { studio } from './rec.mjs';
 
 const M = (o) => ({
@@ -21,8 +23,7 @@ const M = (o) => ({
   ...o,
 });
 const CAST = {
-  // what the builder starts from, and what it ends up with
-  plain: M({ color: 'moss' }),
+  // what the builder ends up with
   shark: M({
     head: 'shark',
     heads: 3,
@@ -33,6 +34,7 @@ const CAST = {
     color: 'storm',
     power: 'beam',
   }),
+  hydra: { ...PRESETS[0] }, // the first of the game's own monsters
   venom: M({ head: 'serpent', heads: 3, arms: 'saws', back: 'collar', power: 'venom' }),
   griffin: M({ head: 'eagle', body: 'beast', back: 'featherwings', skin: 'fur', color: 'sun', power: 'lightning' }),
   kraken: M({ head: 'kraken', body: 'serpent', arms: 'tentacles', tail: 'fluke', skin: 'slime', color: 'tide', power: 'ice' }),
@@ -44,7 +46,7 @@ const CAST = {
     back: 'spikes',
     skin: 'fur',
     color: 'frost',
-    power: 'fire',
+    power: 'ice',
   }),
   minotaur: M({ head: 'bull', body: 'brute', arms: 'pincers', tail: 'club', skin: 'fur', color: 'ember', power: 'quake' }),
   five: M({ heads: 5, tail: 'stinger', back: 'plates', color: 'night', power: 'fire' }),
@@ -122,90 +124,90 @@ const roar = (name, who, against, o) => () =>
   });
 
 const shots = {
-  // Seven taps turn an ordinary dragon into a Laser Shark Hydra. Every tap is one beat (0.46 s) after the last.
+  // Four choices turn a dragon into a Laser Shark Hydra, at the pace of somebody showing it to a friend: 1.5 s each. The
+  // last one comes 1.5 s before the music drops, which is when the laser goes off.
   async build() {
     await one('build', async (d) => {
+      const { head, heads, body } = CAST.shark;
+      const start = { ...CAST.shark, head: 'dragon', heads: 1, body: 'drake', power: 'fire' };
       await d.run((r) => {
         window.game.state.picks[0] = r;
         localStorage.setItem('monster-mixup', JSON.stringify({ last: r }));
-      }, CAST.plain);
+      }, start);
       const taps = [
         ['head', 'Shark'],
         ['heads', 'Three heads'],
-        ['color', 'Storm'],
         ['body', 'Giant'],
-        ['back', 'Bat wings'],
-        ['arms', 'Saw arms'],
         ['power', 'Laser'],
       ];
       // sculpt every step of the way beforehand, so each tap shows its monster at once
-      const { head, heads, body, arms, back } = CAST.shark;
-      let r = CAST.plain;
-      for (const p of [{ head }, { heads }, { body }, { back }, { arms }]) {
+      let r = start;
+      for (const p of [{ head }, { heads }, { body }]) {
         r = { ...r, ...p };
         await d.run((r) => window.game.maker.get(r).then(() => 1), r);
       }
       await d.page.click('#one');
       await shown(d);
-      await d.page.click('.tab[data-k="head"]');
-      await d.skip(1.5);
+      await d.skip(3); // the announcer says "choose your character" here; the edit has its own
       await d.run(() => window.__seed(3));
       const spot = async (sel) => {
         const b = await d.page.locator(sel).first().boundingBox();
         return [b.x + b.width / 2, b.y + b.height * 0.45];
       };
-      let at = await spot('.card:has-text("Shark")');
-      const press = async (sel) => {
-        const to = await spot(sel);
-        at = to;
-        await d.run(([x, y]) => window.__hand(0, x, y, true), to);
-        await d.page.mouse.click(...to);
+      let at = [900, 420];
+      const hand = (x, y, on) => d.run(([x, y, on]) => window.__hand(0, x, y, on), [x, y, on]);
+      const press = async () => {
+        await hand(...at, true);
+        await d.page.mouse.click(...at);
+        await d.play(0.1);
+        await hand(...at, false);
       };
-      // glide: the pointer slides to the next button in the frames between two taps
       const glide = async (sel, frames) => {
         const [x0, y0] = at;
         const [x1, y1] = await spot(sel);
         for (let i = 1; i <= frames; i++) {
           const k = i / frames;
           const e = k * k * (3 - 2 * k);
-          await d.run(([x, y, on]) => window.__hand(0, x, y, on), [x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, i < 3]);
+          await hand(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, false);
           await d.step();
         }
         at = [x1, y1];
       };
-      const BEAT = 0.4614 * FPS;
+      const rest = async (until) => {
+        while (d.frame < until) await d.step();
+      };
+      await hand(...at, false);
       d.film = true;
       d.mark('in');
-      let t = 0;
+      const from = CUTS.find((c) => c[1] === 'build')[0];
       for (const [i, [tab, label]] of taps.entries()) {
-        const card = `.card:has-text("${label}")`;
-        if (i) {
-          const f = `.tab[data-k="${tab}"]`;
-          await d.run(
-            (s) => document.querySelector(s).scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }),
-            f
+        const goal = Math.round((DROP - (taps.length - i) * PICK - from) * FPS);
+        const t = `.tab[data-k="${tab}"]`;
+        // bring the tab into view if it is not, then: over to it, press, look, over to the card, press
+        await rest(goal - 74);
+        await d.run((s) => {
+          const [a, b] = [document.querySelector(s), document.querySelector(s).parentElement].map((e) =>
+            e.getBoundingClientRect()
           );
-          await glide(f, 9);
-          await press(f);
-          await d.step();
-          t += 10;
-        }
-        const goal = Math.round((i + 1) * BEAT) - (i ? 0 : Math.round(BEAT * 0.5));
-        await glide(card, Math.max(4, goal - t));
-        t = goal;
+          if (a.left < b.left || a.right > b.right) document.querySelector(s).scrollIntoView();
+        }, t);
+        await rest(goal - 54);
+        await glide(t, 20);
+        await press();
+        await rest(goal - 20);
+        await glide(`.card:has-text("${label}")`, 20);
         d.mark(`tap${i + 1}`);
-        await press(card);
+        await press();
       }
-      await act(d, 2.5);
+      await d.play(2.5);
     });
   },
 
   // The monster that was just built, roaring at the camera.
   hero: roar('hero', 'shark', 'minotaur', { city: 7 }),
   roar1: roar('roar1', 'griffin', 'kraken', { place: 'day', city: 12 }),
-  roar2: roar('roar2', 'five', 'chimera', { place: 'sunset', city: 40 }),
-  roar3: roar('roar3', 'lava', 'chimera', { place: 'night', city: 51 }),
-  roar4: roar('roar4', 'cerberus', 'griffin', { place: 'day', city: 21 }),
+  roar2: roar('roar2', 'lava', 'chimera', { place: 'night', city: 51 }),
+  roar3: roar('roar3', 'cerberus', 'griffin', { place: 'day', city: 21 }),
 
   async fire() {
     await one('fire', async (d) => {
@@ -280,39 +282,8 @@ const shots = {
     });
   },
 
-  // The two monsters that kids dreamed up: picked in the builder, face to face, and one earthquake.
-  async kids() {
-    await one('kids', async (d) => {
-      await d.run(() => window.game.start(2));
-      for (const [who, next] of [
-        ['Earthquake Maximum', 'NEXT'],
-        ['Unicorn Monstrosity', 'FIGHT!'],
-      ]) {
-        await d.page.click(`.card:has-text("${who}")`);
-        await d.until(() => !window.game.room.busy && window.game.maker.has(window.game.builder.r));
-        await d.skip(1.6);
-        await d.until((t) => document.querySelector('.go').textContent === t, next);
-        if (next === 'FIGHT!') {
-          await d.run(() => {
-            const s = document.createElement('style');
-            s.textContent = '.keys,.pause{visibility:hidden}';
-            document.head.append(s);
-            window.__seed(5);
-          });
-          d.film = true;
-          d.mark('vs');
-        }
-        await d.page.click('.go');
-        if (next === 'NEXT') await shown(d);
-      }
-      await act(d, 6.2);
-      await ready(d, { x: [-1.7, 1.9], meter: [100, 45], hp: [64, 11] });
-      d.mark('fight');
-      await act(d, 7, [[0.1, 'KeyT']]);
-    });
-  },
-
-  // One fight on two devices, linked the way two players do it: a computer gets the code, a phone types it in.
+  // One fight on two devices, linked the way two players do it: a computer gets the code, a phone types it in. Two parts
+  // are filmed, each from its own mark: "link" and "duel".
   async devices() {
     // a copy of the service that introduces the two, so nothing leaves this computer
     const service = await new Promise((ok) => PeerServer({ port: 0, host: '127.0.0.1', path: '/' }, ok));
@@ -324,7 +295,7 @@ const shots = {
     });
     try {
       const desk = await st.device('desk', { scale: 1 });
-      const phone = await st.device('phone', { width: 390, height: 844, scale: 1, touch: true });
+      const phone = await st.device('phone', { width: 390, height: 844, scale: 2, touch: true });
       const two = [desk, phone];
       // both clocks tick together, with a breath in between for the messages to get across
       const step = async () => {
@@ -344,15 +315,52 @@ const shots = {
       const press = (d, text) => d.page.click(`#sheet .big:has-text("${text}")`);
       await both(() => !document.querySelector('#veil').classList.contains('on') && window.game?.sound.sfx);
       for (let i = 0; i < 40; i++) await step(); // the curtain lifts
+      const film = (mark) => {
+        for (const d of two) {
+          d.film = !!mark;
+          if (mark) d.mark(mark);
+        }
+      };
+      // plan: what happens at which picture
+      const play = async (pictures, plan) => {
+        for (let i = 0; i < pictures; i++) {
+          await plan[i]?.();
+          await step();
+          if (!desk.marks.ko && (await desk.run(() => window.game.state.match?.phase === 'end'))) desk.mark('ko');
+        }
+      };
+      // the finger on the phone
+      const tip = (x, y, on) => phone.run(([x, y, on]) => window.__hand(0, x, y, on), [x, y, on]);
+      const touch = (type, x, y) =>
+        phone.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const middle = async (sel) => {
+        const b = await phone.page.locator(sel).boundingBox();
+        return [b.x + b.width / 2, b.y + b.height / 2];
+      };
+
+      // sculpted beforehand, so that both monsters are there as soon as the devices have found each other
       await desk.run((r) => void (window.game.state.picks[0] = r), CAST.shark); // the phone brings the Venom Hydra
+      for (const d of two) await d.run((r) => window.game.maker.get(r).then(() => 1), d === desk ? CAST.shark : CAST.hydra);
       await desk.page.click('#two');
       await press(desk, 'GET A CODE');
       await until(desk, () => !!document.querySelector('div.code'));
       const code = await desk.run(() => document.querySelector('div.code').textContent);
       await phone.page.click('#two');
       await press(phone, 'TYPE A CODE');
-      await phone.page.fill('input.code', code);
-      await press(phone, 'JOIN');
+      for (let i = 0; i < 60; i++) await step();
+      const join = await middle('#sheet .big:has-text("JOIN")');
+      film('link');
+      const plan = {};
+      [...code].forEach((c, i) => (plan[20 + i * 15] = () => phone.page.keyboard.type(c)));
+      for (let i = 0; i <= 14; i++)
+        plan[72 + i] = () => tip(join[0] + 90 * (1 - i / 14) ** 2, join[1] + 150 * (1 - i / 14) ** 2, false);
+      plan[90] = async () => {
+        await tip(...join, true);
+        await phone.page.touchscreen.tap(...join);
+      };
+      plan[98] = () => phone.run(() => window.__hand(0));
+      await play(210, plan);
+      film(null);
       await both(() => window.game.state.mode === 'build' && !!window.game.room.f && !window.game.room.busy);
       await phone.page.click('.go');
       await until(desk, () => window.game.builder.who.textContent.includes('READY'));
@@ -369,37 +377,25 @@ const shots = {
         await d.run(() =>
           window.game.state.match.f.forEach((f, i) => {
             f.pup.place([-2, 2][i], i ? -1 : 1);
-            f.meter = [45, 100][i];
+            f.meter = 100;
+            f.hp = f.shown = [58, 6][i]; // the end of a close round
           })
         );
       for (let i = 0; i < 90; i++) await step();
-      const spot = await phone.page.locator('.hit.power').boundingBox();
-      const at = [spot.x + spot.width / 2, spot.y + spot.height / 2];
-      const finger = async (on) => {
-        await phone.run(([x, y, on]) => (on ? window.__hand(0, x, y, true) : window.__hand(0)), [...at, on]);
-        await phone.cdp.send('Input.dispatchTouchEvent', {
-          type: on ? 'touchStart' : 'touchEnd',
-          touchPoints: on ? [{ x: at[0], y: at[1] }] : [],
-        });
-      };
-      for (const d of two) {
-        d.film = true;
-        d.mark('in');
-      }
-      // the phone sends its venom; the computer walks up and answers
-      const plan = {
-        18: () => finger(true),
-        28: () => finger(false),
-        108: () => desk.down('KeyD'),
-        128: () => desk.up('KeyD'),
-        130: () => desk.tap('KeyF'),
-        150: () => desk.tap('KeyF'),
-        172: () => desk.tap('KeyH'),
-      };
-      for (let i = 0; i < 300; i++) {
-        await plan[i]?.();
-        await step();
-      }
+      const power = await middle('.hit.power');
+      // the phone sends its venom, the computer answers with the laser
+      film('duel');
+      await play(400, {
+        6: async () => {
+          await tip(...power, true);
+          await touch('touchStart', ...power);
+        },
+        18: async () => {
+          await phone.run(() => window.__hand(0));
+          await touch('touchEnd');
+        },
+        144: () => desk.tap('KeyT'),
+      });
       for (const d of two) await d.save();
     } finally {
       await st.close();
