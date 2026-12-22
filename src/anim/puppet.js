@@ -27,6 +27,9 @@ function frame(out, d, n) { t5.copy(d).normalize(); t6.copy(n).addScaledVector(t
 // Where each of several heads idles, relative to its sculpted place: forward, up.
 const FAN = { 2: [[-0.06, -0.24], [0.14, 0.12]], 3: [[-0.24, 0.14], [0.02, -0.46], [0.34, -0.06]], 5: [[-0.26, 0.16], [0.0, -0.34], [0.30, 0.06], [0.18, -0.62], [0.44, -0.26]] };
 
+// How much of a strike's snap survives the weight behind it.
+const HEFT = { drake: 0.62, brute: 0.38, beast: 0.62, serpent: 0.70 };
+
 class Limb {
   // a, b, c: three joints. pole: which way the middle joint points at rest.
   constructor(a, b, c, pole) {
@@ -123,7 +126,7 @@ export class Puppet {
       if (air) { // legs hang and tuck under the body
         const q = t1.copy(l.home); q.x += (l.fore ? 0.16 : -0.10) + this.s.tip.x * 0.0; q.y += 0.20 + 0.16 * this.s.hop.x; this.toWorld(q); if (this.s.limp.x > 0.5) { q.copy(l.home); q.x += l.fore ? 0.1 : 0.12; q.y += 0.05 * Math.sin(this.time * 7 + l.i * 2); this.bodyPoint(q, l.fore ? this.chest : this.hips); this.toWorld(q); } const k = 1 - Math.exp(-dt * 12); l.p.lerp(q, k); l.down = false; l.t = 1; l.airborne = true; l.yaw = this.yaw + this.s.turn.x * D; continue;
       }
-      if (l.airborne) { l.airborne = false; l.down = true; this.homeOf(l, l.p, 0.02); l.yaw = this.yaw + this.s.turn.x * D; this.events.push({ kind: 'land', x: l.p.x, z: l.p.z }); }
+      if (l.airborne) { l.airborne = false; const home = this.homeOf(l, V(), 0.02); if (home.distanceTo(l.p) > 0.42 * this.scale) this.step(l, home, 0.30, 0.04 * this.scale); else { l.down = true; l.p.copy(home); l.yaw = this.yaw + this.s.turn.x * D; } this.events.push({ kind: 'land', x: home.x, z: home.z }); } // off its back: swing the leg under; out of the air: just land
       if (!l.down) {
         l.t = Math.min(1, l.t + dt / l.T); const lead = this.homeOf(l, t1, l.T * (1 - l.t) + T * 0.55); l.to.lerp(lead, 1 - Math.exp(-dt * 14)); const u = l.t; const h = ease(clamp(u * 1.08, 0, 1)); l.p.lerpVectors(l.from, l.to, h);
         const up = u < 0.55 ? ease(u / 0.55) : 1 - Math.pow((u - 0.55) / 0.45, 1.7); l.p.y = l.ground * this.scale + l.lift * up; l.yaw = lerp(l.yaw0, l.yaw1, h); l.heel = Math.sin(clamp(u * 1.5, 0, 1) * Math.PI) * 26; swing += l.side * Math.sin(u * Math.PI);
@@ -144,7 +147,7 @@ export class Puppet {
 
   // ---- one tick ------------------------------------------------------------------------------------------------
   tick(dt) {
-    this.time += dt; if (this.act) { this.t += dt * this.rate; if (this.t >= this.act.time) { const a = this.act; if (!a.hold) { this.act = null; if (a.spin) this.unwind(); } } } const { hz, damp } = this.dialsAt(this.t, this.goal); const s = this.s; this.hzNow = hz;
+    this.time += dt; if (this.act) { this.t += dt * this.rate; if (this.t >= this.act.time) { const a = this.act; if (!a.hold) { this.act = null; if (a.spin) this.unwind(); } } } let { hz, damp } = this.dialsAt(this.t, this.goal); if (hz > 7) hz = 7 + (hz - 7) * HEFT[this.kind]; const s = this.s; this.hzNow = hz; // the bigger the body, the longer a blow takes to arrive
     for (const n of NAMES) spring(s[n], this.goal[n], hz * (n === 'turn' ? 1 : 1), damp, dt); spring(this.drop, 0, 2.6, 0.42, dt);
     const dy = this.yawTo - this.yaw; this.yaw += clamp(dy, -9 * dt, 9 * dt); this.syncGroup(); this.feet(dt); this.solve(dt);
   }

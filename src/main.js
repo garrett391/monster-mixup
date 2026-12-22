@@ -204,6 +204,7 @@ async function fight() {
 }
 
 function endMatch() {
+  delete app.dataset.won;
   state.match?.dispose();
   state.match = null;
   state.paused = false;
@@ -231,6 +232,7 @@ function tell(what, info) {
 function over({ who, perfect }) {
   const lost = state.players === 1 && who === 1;
   const acts = el('div', { class: 'acts' }, big(lost ? 'TRY AGAIN!' : 'FIGHT AGAIN!', fight), big(state.players === 1 ? 'NEW ENEMY' : 'NEW MONSTERS', () => (state.players === 1 ? ((state.picks[1] = randomMonster()), build(1)) : build(0)), 'two'), big('HOME', home, 'plain'));
+  app.dataset.won = '';
   card(el('h2', { text: `${hud.names[who]} WINS!${perfect ? ' PERFECT!' : ''}` }), acts);
   sheet.classList.add('clear');
   sound.music('menu');
@@ -251,20 +253,21 @@ function resume() {
 
 function credits() {
   sound.play('click');
-  const by = {};
-  for (const [name, who, licence] of CREDITS) (by[`${who}|${licence}`] ??= []).push(name);
-  const list = Object.entries(by).map(([k, names]) => {
-    const [who, licence] = k.split('|');
-    return el('li', {}, el('b', { text: who }), ` (${licence}): ${names.join(', ')}`);
-  });
   const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener', text });
+  const by = {};
+  for (const [name, who, licence, href] of CREDITS) {
+    const q = (by[`${who}|${licence}`] ??= { who, licence, names: new Set(), href: '' });
+    q.names.add(name);
+    q.href ||= href;
+  }
+  const list = Object.values(by).map((q) => el('li', {}, q.href ? link(q.href, q.who) : el('b', { text: q.who }), ` (${q.licence}): ${[...q.names].join(', ')}`));
   const text = el(
     'div',
     { class: 'scroll' },
     el('p', { text: 'Every sound here is a real recording shared by the person who made it. Animal voices were slowed down and layered to make giants out of them.' }),
     el('ul', {}, ...list),
     el('p', {}, 'Licenses: ', link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0'), ', ', link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', ', link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0'), '. The mixes that use CC BY-SA sounds are shared under CC BY-SA 3.0 too.'),
-    el('p', { text: 'Most of the freesound recordings came by way of the Stendhal and 0 A.D. projects and the CC0 collection by lavenderdotpet.' })
+    el('p', { text: 'The freesound and wildlife recordings came by way of the Stendhal project, and the sound packs by way of the CC0 collection by lavenderdotpet. Typefaces: Bungee and Baloo 2 (SIL Open Font License).' })
   );
   sheet.className = 'on';
   sheet.replaceChildren(el('div', { class: 'paper read' }, el('h2', { text: 'SOUNDS BY' }), text, big('OK', uncard)));

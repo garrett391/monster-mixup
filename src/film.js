@@ -31,3 +31,4 @@ window.probe = (o) => {
   pup.events.length = 0; return { slide, jump, where, nan, sunk };
 };
 window.ready = true;
+window.loaded = () => cur;

@@ -247,8 +247,8 @@ export class Match {
 
   rest(dt) {
     const w = this.winner;
-    const tall = this.stage.cam.aspect < 1 ? 1.3 : 1;
-    this.frame(dt, { x: w.x + w.dir * 0.4, y: 1.75, d: 7.2 * tall, yaw: w.dir * (0.3 + Math.sin(this.t * 0.25) * 0.12), speed: 1.5 });
+    const tall = Math.max(1, 0.98 / this.stage.cam.aspect);
+    this.frame(dt, { x: w.x + w.dir * 0.2, y: tall > 1.2 ? 0.9 : 1.75, d: 7.2 * tall, yaw: w.dir * (0.3 + Math.sin(this.t * 0.25) * 0.12), speed: 1.5 });
   }
 
   flush() {
