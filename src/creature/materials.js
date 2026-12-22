@@ -95,7 +95,7 @@ export function skinMaterial(dials, own) {
           vec3 X = normalize(vSx), Y = normalize(vSy - X * dot(vSy, X)); vec3 nn = normalize(mat3(X, Y, cross(X, Y)) * r); normal = gl_FrontFacing ? nn : -nn; }`,
       aomap_fragment: `{ float ao = clamp(vInfo.y, 0.0, 1.0); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= smoothstep(0.1, 0.6, ao); }`,
       emissivemap_fragment: `
-        { float crack = 1.0 - smoothstep(0.10, 0.42, gTex.z); totalEmissiveRadiance += uLava * mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.72, 0.2), crack) * crack * (1.5 + 0.5 * sin(uTime * 2.0 + vRest.x * 4.0)) * (0.35 + 0.65 * vInfo.y);
+        { float crack = 1.0 - smoothstep(0.10, 0.42, gTex.z); float halo = 1.0 - smoothstep(0.10, 0.80, gTex.z); totalEmissiveRadiance += uLava * (vec3(1.0, 0.30, 0.03) * crack * 1.25 + vec3(0.75, 0.05, 0.0) * halo * halo * 0.55) * (1.0 + 0.45 * sin(uTime * 2.0 + vRest.x * 4.0)) * (0.35 + 0.65 * vInfo.y);
           // the throat and chest light up as a power builds
           float th = smoothstep(2.6, 0.2, vInfo.x) * vInfo.z; float wave = 0.65 + 0.35 * sin(vInfo.x * 9.0 + uTime * 16.0); totalEmissiveRadiance += uPower * uCharge * th * (0.25 + 1.3 * vMask.x) * wave * (0.5 + 0.8 * (1.0 - gTex.z)); totalEmissiveRadiance += uPower * uCharge * vMask.w * 1.4; }`,
     },
@@ -106,7 +106,7 @@ export function skinMaterial(dials, own) {
 export function hardMaterial(dials, own) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0 });
   return patch(m, dials, own, {
-    key: 'hard', flesh: '0.0', rim: '0.75', vertHead: 'attribute vec4 aCol; varying vec4 vKind; varying vec3 vRest;', vert: 'vKind = aCol; vRest = position;', fragHead: 'varying vec4 vKind; varying vec3 vRest; uniform vec3 cHorn0, cHorn1, cAccent; float gRough; float gMetal; vec3 gGlow;',
+    key: 'hard', flesh: '0.0', rim: '0.75', vertHead: 'attribute vec4 aCol; varying vec4 vKind; varying vec3 vRest;', vert: 'vKind = aCol; vRest = position;', fragHead: 'varying vec4 vKind; varying vec3 vRest; uniform vec3 cHorn0, cHorn1, cAccent, cBack, cSide; float gRough; float gMetal; vec3 gGlow;',
     frag: {
       color_fragment: `
         float k = vKind.w, u = vKind.x; vec3 c; gRough = 0.42; gMetal = 0.0; gGlow = vec3(0.0); float grain = 0.5 + 0.5 * sin(vRest.x * 90.0 + vRest.y * 140.0 + sin(vRest.z * 60.0) * 2.0);
@@ -115,6 +115,7 @@ export function hardMaterial(dials, own) {
         else if (k < 2.5) { c = mix(vec3(0.95, 0.62, 0.10), vec3(0.16, 0.12, 0.10), smoothstep(0.42, 0.95, u)); c *= 0.9 + 0.1 * grain; gRough = 0.3; }
         else if (k < 3.5) { c = vec3(1.0, 0.74, 0.28); gRough = 0.22; gMetal = 1.0; }
         else if (k < 4.5) { c = mix(vec3(0.62, 0.16, 0.20), vec3(0.86, 0.42, 0.46), vKind.y + 0.2 * u); gRough = 0.24; }
+        else if (k > 8.5) { float ring = 0.5 + 0.5 * sin(vKind.z * 95.0); vec3 hi = mix(cSide, cAccent, 0.22 + 0.22 * vKind.y); hi = mix(hi, cHorn1, 0.35 * smoothstep(0.16, 0.0, vKind.z)); c = mix(cBack * 0.30, hi * (0.80 + 0.20 * ring), smoothstep(0.05, 0.75, u)); c *= 0.9 + 0.1 * grain; gRough = 0.36; gGlow = uPower * uCharge * smoothstep(0.35, 0.0, u) * 1.2; }
         else { c = mix(cAccent * 0.35, cAccent, u); gRough = 0.08; gGlow = cAccent * (0.25 + 0.7 * (1.0 - u) + uCharge) * 0.9; }
         diffuseColor.rgb = c;`,
       roughnessmap_fragment: 'float roughnessFactor = gRough;', metalnessmap_fragment: 'float metalnessFactor = gMetal;', emissivemap_fragment: 'totalEmissiveRadiance += gGlow;',

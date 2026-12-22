@@ -7,7 +7,7 @@ import { rigid } from './geo.js';
 export function buildHead(C, kind, J, s, neckBone, opt = {}) {
   const i = opt.id ?? C.rig.heads.length; const n = 'head' + i; const def = HEADS[kind];
   const head = C.bone(n, neckBone, J), hinge = def.hinge ?? [0.10, -0.05, 0]; const jaw = C.bone('jaw' + i, head, add(J, mul(hinge, s)));
-  const f = opt.face ?? 1; const part = 10 + i; const d = (v) => [v[0] * f, v[1], v[2] * f]; const p = (v) => add(J, mul(d(v), s)); const JF = new Flesh(); const R = rng(77 + i * 13);
+  const f = opt.face ?? 1; const part = 10 + i; const d = (v) => [v[0] * f, v[1], v[2] * f]; const snout = def.snout ?? 1; const p = (v) => add(J, mul(d(v[0] > 0.2 ? [0.2 + (v[0] - 0.2) * snout, v[1], v[2]] : v), s)); const JF = new Flesh(); const R = rng(77 + i * 13);
   const o2 = (o, b) => ({ part, bone: b, tau: 0.045 * s, ...o, ...(f < 0 ? { dir: d(o.dir ?? [1, 0, 0]), up: o.up && d(o.up), vent: o.vent && d(o.vent) } : {}), k: (o.k ?? 0.05) * s, bulge: (o.bulge ?? 0) * s });
   const sc = (r) => (Array.isArray(r) ? r.map((x) => x * s) : r * s);
   let M = { x: 0.16, y: -0.055, amp: 0, freq: 6, phase: 0, arch: 0 };
@@ -151,7 +151,7 @@ for (let k = 0; k < 16; k++) { const a = (k / 15 - 0.5) * 2.4, r = H.R(); C.soft
   },
 
   bull: {
-    muzzle: [0.56, -0.13, 0], hinge: [0.10, -0.10, 0], open: 22, reach: 0.62, voice: 'bull',
+    muzzle: [0.48, -0.13, 0], hinge: [0.10, -0.10, 0], open: 22, reach: 0.55, voice: 'bull', snout: 0.78,
     build(H) {
       H.ball([0.10, 0.09, 0], [0.205, 0.19, 0.185]); H.limb([0.17, 0.07, 0], [0.44, -0.055, 0], 0.155, 0.125, { up: [0, 0, 1], su: 0.98, sv: 1.0, k: 0.06 });
       H.ball([0.505, -0.078, 0], [0.09, 0.095, 0.135], { k: 0.04, dark: 0.9 }); H.ball([-0.08, 0.02, 0], [0.17, 0.21, 0.19], { k: 0.09 }); H.limb([-0.02, 0.245, -0.12], [-0.02, 0.245, 0.12], 0.06, 0.06, { k: 0.05 });
@@ -213,9 +213,9 @@ for (let k = 0; k < 16; k++) { const a = (k / 15 - 0.5) * 2.4, r = H.R(); C.soft
   },
 
   shark: {
-    muzzle: [0.62, -0.10, 0], hinge: [0.14, -0.075, 0], open: 34, reach: 0.62, voice: 'shark',
+    muzzle: [0.52, -0.10, 0], hinge: [0.14, -0.075, 0], open: 34, reach: 0.55, voice: 'shark', snout: 0.76,
     build(H) {
-      H.limb([-0.06, 0.02, 0], [0.60, 0.06, 0], 0.205, 0.10, { up: [0, 0, 1], su: 1.0, sv: 0.92, bulge: 0.02, bpos: 0.4, k: 0.09, vent: [0, -1, 0], vw: 0.1, s0: 0 }); H.ball([0.70, 0.065, 0], [0.13, 0.065, 0.085], { k: 0.05, vent: [0, -1, 0], vw: 0.05, s0: 0 });
+      H.limb([-0.06, 0.02, 0], [0.60, 0.06, 0], 0.215, 0.118, { up: [0, 0, 1], su: 1.0, sv: 0.92, bulge: 0.03, bpos: 0.4, k: 0.09, vent: [0, -1, 0], vw: 0.1, s0: 0 }); H.ball([0.69, 0.055, 0], [0.12, 0.078, 0.10], { k: 0.06, vent: [0, -1, 0], vw: 0.05, s0: 0 });
       H.both((z) => {
         H.ball([0.76, 0.035, 0.05 * z], [0.012, 0.008, 0.014], { k: 0.006, cut: true }); H.limb([0.26, 0.145, 0.095 * z], [0.52, 0.12, 0.085 * z], 0.028, 0.02, { k: 0.03 }); H.ball([0.20, -0.07, 0.13 * z], [0.13, 0.09, 0.06], { k: 0.05, vent: [0, -1, 0], vw: 0.1, s0: 0 });
         for (let k = 0; k < 4; k++) H.limb([-0.02 - k * 0.055, 0.09 - k * 0.012, 0.215 * z], [-0.05 - k * 0.055, -0.08 - k * 0.012, 0.20 * z], 0.0085, 0.0085, { k: 0.012, cut: true });

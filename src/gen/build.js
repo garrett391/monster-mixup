@@ -19,7 +19,7 @@ const HEAD_FIT = { shark: 1.28, kraken: 1.1, bull: 1.08, eagle: 1.08, wolf: 1.08
 class Ctx {
   constructor(recipe) {
     this.recipe = recipe; this.bones = []; this.F = new Flesh(); this.jaws = []; this.after = [];
-    this.hard = new Geo(0); this.teeth = new Geo(1); this.beak = new Geo(2); this.metal = new Geo(3); this.flesh = new Geo(4); this.gem = new Geo(5);
+    this.hard = new Geo(0); this.teeth = new Geo(1); this.beak = new Geo(2); this.metal = new Geo(3); this.flesh = new Geo(4); this.gem = new Geo(5); this.shell = new Geo(9);
     this.soft = new Geo(6); this.web = new Geo(7); this.eyes = new Geo(8); this.eyes.eye = true;
     this.rig = { heads: [], necks: [], legs: [], arms: [], wings: [], spine: [], tail: null };
   }
@@ -67,7 +67,7 @@ export function buildMonster(recipe, grain = 1) {
   C.solid = new Solid(C.F.list); const t1 = Date.now(); const g = grain; const skin = [C.solid.mesh(0, 0.034 * g), C.solid.mesh(2, 0.021 * g), C.solid.mesh(3, 0.024 * g)];
   C.rig.heads.forEach((h, i) => skin.push(C.solid.mesh(10 + i, 0.0165 * g * (0.4 + 0.6 * h.s)))); if (C.rig.tailHead) skin.push(C.solid.mesh(19, 0.0125 * g)); const t2 = Date.now();
   for (const j of C.jaws) skin.push(j.solid.mesh(0, 0.0165 * g * (0.4 + 0.6 * j.s))); const t3 = Date.now();
-  for (const f of C.after) f(); const hard = C.hard; for (const k of ['teeth', 'beak', 'metal', 'flesh', 'gem']) hard.merge(C[k]); const t4 = Date.now();
+  for (const f of C.after) f(); const hard = C.hard; for (const k of ['teeth', 'beak', 'metal', 'flesh', 'gem', 'shell']) hard.merge(C[k]); const t4 = Date.now();
   const top = C.bones.reduce((a, b) => Math.max(a, b.p[1]), 0);
   return {
     recipe, scale: B.scale, bones: C.bones, rig: C.rig, top, skin: join(skin), hard: hard.done(), soft: C.soft.done(), web: C.web.done(), eyes: C.eyes.done(),

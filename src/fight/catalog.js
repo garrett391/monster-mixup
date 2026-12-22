@@ -18,7 +18,7 @@ export const PARTS = {
 };
 export const ORDER = ['head', 'heads', 'body', 'arms', 'tail', 'back', 'skin', 'color', 'power', 'secret'];
 export const TABS = { head: 'Head', heads: 'How many', body: 'Body', arms: 'Arms', tail: 'Tail', back: 'Back', skin: 'Skin', color: 'Color', power: 'Power', secret: 'Secret' };
-export const POWER_COLOR = { venom: '#8dff2e', fire: '#ff8a2a', ice: '#8fe4ff', lightning: '#a9c8ff', beam: '#ff4a6a', quake: '#ffb65a' };
+export const POWER_COLOR = { venom: '#8dff2e', fire: '#ff8a2a', ice: '#8fe4ff', lightning: '#a9c8ff', beam: '#ff3048', quake: '#ffb65a' };
 
 const M = (o) => ({ body: 'drake', head: 'dragon', heads: 1, arms: 'claws', tail: 'whip', back: 'none', skin: 'scales', color: 'venom', power: 'fire', secret: 'rage', stars: { s: 1, f: 1, t: 1, p: 0 }, ...o });
 // Ready-made monsters. The first is his.
