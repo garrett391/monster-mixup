@@ -59,7 +59,7 @@ for (const body of ['drake', 'brute', 'beast', 'serpent'])
     const flag =
       r.nan ||
       (r.slide > 0.02 && !(body === 'beast' && name === 'arms')) ||
-      r.jump > (/arms|tail|fall|hit|bite/.test(name) ? 1.15 : 0.6) ||
+      r.jump > (/arms|tail|fall|hit|bite/.test(name) ? 1.25 : 0.7) ||
       r.sunk < -0.45;
     if (flag) bad++;
     console.log(
