@@ -25,7 +25,7 @@ const NAMES = Object.keys(DIALS);
 function frame(out, d, n) { t5.copy(d).normalize(); t6.copy(n).addScaledVector(t5, -n.dot(t5)).normalize(); m1.makeBasis(t5, t6, t4.crossVectors(t5, t6)); return out.setFromRotationMatrix(m1); }
 
 // Where each of several heads idles, relative to its sculpted place: forward, up.
-const FAN = { 2: [[0.16, -0.20], [-0.14, 0.10]], 3: [[-0.10, 0.08], [0.24, -0.26], [-0.30, 0.02]], 5: [[-0.08, 0.10], [0.20, -0.16], [-0.26, 0.10], [0.34, -0.30], [-0.40, -0.10]] };
+const FAN = { 2: [[-0.06, -0.24], [0.14, 0.12]], 3: [[-0.24, 0.14], [0.02, -0.46], [0.34, -0.06]], 5: [[-0.26, 0.16], [0.0, -0.34], [0.30, 0.06], [0.18, -0.62], [0.44, -0.26]] };
 
 class Limb {
   // a, b, c: three joints. pole: which way the middle joint points at rest.
