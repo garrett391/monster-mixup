@@ -179,7 +179,7 @@ function shoot([kind, name, o]) {
       pts = a.bones
         .slice(name === 'saws' ? 0 : 1)
         .map((b) => J(b))
-        .concat(pup.at(a.bones[3], [a.J[3].x + 0.2, a.J[3].y - 0.08, a.J[3].z]));
+        .concat(pup.at(a.bones[3], [a.J[3].x + (name === 'pincers' ? 0.95 : 0.2), a.J[3].y - 0.08, a.J[3].z]));
     pad = { pincers: 0.2, saws: 0.16, fists: 0.17, claws: 0.12, tentacles: 0.16 }[name];
     yaw = 14;
     pitch = 8;

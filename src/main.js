@@ -134,6 +134,8 @@ function mode(m) {
   input.on = m === 'fight';
   input.clear();
   shape();
+  // a new screen is a cut, not a pan
+  if (m !== 'fight') for (let i = 0; i < 4; i++) room.frame(9, look());
 }
 
 function cover(on, content) {

@@ -402,7 +402,7 @@ export class Cast {
       fx.light(reach ? foe.x : f.x + f.dir * 3, 2.2, 2, '#9fc0ff', 46, 0.16);
       fx.shake = Math.max(fx.shake, 0.4);
       this.say('zap', 1, f.x);
-      if (reach) foe.take({ dmg: 5.6, push: 1.6, stun: 0.34, power: true, zap: true }, f, V().set(foe.x, 1.9, 0));
+      if (reach) foe.take({ dmg: 6.1, push: 1.6, stun: 0.34, power: true, zap: true }, f, V().set(foe.x, 1.9, 0));
     }
     if (this.k === 'venom' && this.t >= this.next) {
       const m = Math.max(3, n);
@@ -416,7 +416,7 @@ export class Cast {
       const range = this.k === 'fire' ? 4.3 : this.k === 'ice' ? 4.2 : 20;
       const high = foe.pup.y > 1.5;
       if (this.near(range) && !(high && this.k !== 'fire')) {
-        const D = { fire: 2.4, ice: 1.75, beam: 2.35 }[this.k];
+        const D = { fire: 2.2, ice: 1.75, beam: 2.25 }[this.k];
         this.hit++;
         foe.take(
           {
@@ -528,7 +528,7 @@ export class Cast {
           if (!struck && Math.abs(foe.x - x) < foe.r + 0.45 && foe.pup.y < 0.5 && !foe.gone) {
             struck = true;
             foe.take(
-              { dmg: 15.5, push: 3.6, lift: 6.2, stun: 0.5, heavy: true, power: true, low: true },
+              { dmg: 12.5, push: 3.6, lift: 6.2, stun: 0.5, heavy: true, power: true, low: false },
               f,
               V().set(foe.x, 0.8, 0.3)
             );

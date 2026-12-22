@@ -200,7 +200,7 @@ const ARMS = {
         rest(0.36, 3),
       ],
       {
-        hits: [{ t0: 0.17, t1: 0.27, part: 'arm', reach: 1, dmg: 5.5, push: 2.8, stun: 0.27 }],
+        hits: [{ t0: 0.17, t1: 0.27, part: 'arm', reach: 1, dmg: 5.2, push: 2.8, stun: 0.27 }],
         cues: [{ t: 0.13, s: 'whoosh' }],
         push: [{ t: 0.13, v: 3.0, d: 0.13 }],
       }
@@ -227,7 +227,7 @@ const ARMS = {
         rest(0.44, 3),
       ],
       {
-        hits: [{ t0: 0.22, t1: 0.33, part: 'arm', side: -1, reach: 1, dmg: 6.5, push: 3.0, stun: 0.3 }],
+        hits: [{ t0: 0.22, t1: 0.33, part: 'arm', side: -1, reach: 1, dmg: 6.1, push: 3.0, stun: 0.3 }],
         cues: [{ t: 0.16, s: 'whoosh' }],
         push: [{ t: 0.15, v: 3.0, d: 0.14 }],
       }
@@ -384,7 +384,7 @@ const PAWS = [
       rest(0.42, 3.2),
     ],
     {
-      hits: [{ t0: 0.2, t1: 0.33, part: 'paw', reach: 1, dmg: 6, push: 2.3, stun: 0.27 }],
+      hits: [{ t0: 0.2, t1: 0.33, part: 'paw', reach: 1, dmg: 7.2, push: 2.3, stun: 0.27 }],
       cues: [{ t: 0.15, s: 'whoosh' }],
       push: [{ t: 0.14, v: 3.0, d: 0.15 }],
     }
@@ -399,7 +399,7 @@ const PAWS = [
       rest(0.4, 3.2),
     ],
     {
-      hits: [{ t0: 0.18, t1: 0.31, part: 'paw', side: -1, reach: 1, dmg: 6, push: 2.5, stun: 0.29 }],
+      hits: [{ t0: 0.18, t1: 0.31, part: 'paw', side: -1, reach: 1, dmg: 7.2, push: 2.5, stun: 0.29 }],
       cues: [{ t: 0.13, s: 'whoosh' }],
       push: [{ t: 0.12, v: 3.0, d: 0.15 }],
     }
@@ -428,7 +428,7 @@ const PAWS = [
       rest(0.66, 2.8),
     ],
     {
-      hits: [{ t0: 0.36, t1: 0.5, part: 'paws', reach: 1.1, dmg: 12, push: 5.2, stun: 0.44, heavy: true }],
+      hits: [{ t0: 0.36, t1: 0.5, part: 'paws', reach: 1.1, dmg: 13.5, push: 5.2, stun: 0.44, heavy: true }],
       cues: [
         { t: 0.28, s: 'whoosh_big' },
         { t: 0.44, s: 'thud', shake: 0.55, dust: true },
@@ -518,7 +518,7 @@ const HEADS = {
       rest(0.62, 2.7),
     ],
     {
-      hits: [{ t0: 0.36, t1: 0.54, part: 'head', reach: 1.0, dmg: 11, push: 3.6, stun: 0.5, heavy: true, lift: 6.0 }],
+      hits: [{ t0: 0.36, t1: 0.54, part: 'head', reach: 1.0, dmg: 10, push: 3.6, stun: 0.5, heavy: true, lift: 6.0 }],
       cues: [
         { t: 0.03, s: 'snarl' },
         { t: 0.4, s: 'whoosh_big' },
@@ -621,7 +621,7 @@ const over = (o = {}) =>
   );
 const TAILS = {
   whip: spin({ dmg: 9, push: 5.6, time: 1.04 }),
-  club: spin({ dmg: 14, push: 8, lift: 4.6, time: 1.2 }),
+  club: spin({ dmg: 12.5, push: 8, lift: 4.6, time: 1.2 }),
   fluke: spin({ dmg: 10, push: 6.8, lift: 4.0 }),
   stinger: over({ poison: 4 }),
   snake: over({ jaw: 26, dmg: 12.5, bite: true }),

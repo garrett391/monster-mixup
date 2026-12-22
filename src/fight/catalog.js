@@ -121,7 +121,7 @@ export const PRESETS = [
     color: 'venom',
     power: 'venom',
     secret: 'regrow',
-    stars: { s: 0, f: 1, t: 0, p: 2 },
+    stars: { s: 1, f: 1, t: 0, p: 1 },
   }),
   M({
     head: 'lion',
@@ -155,7 +155,7 @@ export const PRESETS = [
     color: 'ember',
     power: 'quake',
     secret: 'rage',
-    stars: { s: 2, f: 0, t: 1, p: 0 },
+    stars: { s: 1, f: 1, t: 1, p: 0 },
   }),
   M({
     head: 'wolf',

@@ -364,6 +364,14 @@ export class Fighter {
       if (Math.random() < 0.75 || h.heavy) this.say.voice(this.voice, 'hurt', h.heavy ? 1 : 0.7, this.x);
     }
     if (this.recipe.secret === 'thorns' && !h.power) by.prick(this);
+    // Nothing light stops a power once it has begun. A real wallop does, but gives half of it back.
+    if (this.cast && this.hp > 0) {
+      if (!h.heavy) {
+        this.pup.jolt({ lean: 60, hx: -0.6 });
+        return true;
+      }
+      if (!this.cast.on && !this.cast.done) this.meter = Math.max(this.meter, 50);
+    }
     this.dropCast();
     if (this.state === 'frozen') {
       this.A.shatter(this);

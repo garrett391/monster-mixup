@@ -5,6 +5,7 @@ const jobs = [
   ['feet stay planted and nothing jumps', ['test/motion.mjs']],
   ['random monsters can finish a fight', ['test/spar.mjs', '6']],
   ['every sound exists and starts on time', ['test/sounds.mjs']],
+  ['every choice in the builder works', ['test/builder.mjs']],
   ['picture quality adapts to the device', ['test/quality.mjs']],
   ['a whole match works on a phone', ['test/after.mjs', 'phone']],
   ['two players can share a screen', ['test/two.mjs']],
