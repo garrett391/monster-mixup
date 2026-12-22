@@ -1,7 +1,8 @@
 # Monster Mix-Up
 
 An arcade fighting game about giant monsters made of mixed-up parts. Pick a head, how many, a body, arms, tail, back,
-skin, color, power and secret, then fight through a city that breaks. One player against the computer, or two together.
+skin, color, power and secret, then fight through a city that breaks. One player against the computer, two together on
+one screen, or two on their own devices.
 
 **Play it here: https://garrett391.github.io/monster-mixup/**
 
@@ -16,6 +17,20 @@ npm start
 
 Then open the address it prints. A phone or tablet on the same wifi can open the second one.
 
+## Two devices
+
+Tap **2 DEVICES** on both. One taps **START A GAME** and gets four letters, the other taps **JOIN A GAME** and types them
+(or opens the link from **SEND A LINK**). Any mix of phone, tablet and computer works. Both build at the same time, and the
+one who started also picks the time of day.
+
+- Both devices need the internet. It works best on the same wifi. Some mobile, school and office networks block it.
+- The free public service [PeerJS](https://peerjs.com) introduces the two devices. After that they talk straight to each
+  other, so each can see the other's internet address, as in most games of this kind.
+- The first device runs the fight and the second follows it a blink later (`src/net/twin.js`). The first one's buttons wait
+  about as long, up to a twelfth of a second, so neither strikes first. Far apart, whoever started keeps a small edge.
+- After changing the fighting rules, both devices need the new version. Raise the number in `PREFIX` in `src/net/link.js`
+  so that an old copy cannot join a new one.
+
 ## Controls
 
 |        | Player 1  | Player 2    | Touch                | Gamepad       |
@@ -28,7 +43,7 @@ Then open the address it prints. A phone or tablet on the same wifi can open the
 | Tail   | H         | L           | green button         | B             |
 | Power  | T         | I           | ring, when it's full | Y or R2       |
 
-With one player, both sets of keys work.
+With one player, or on two devices, both sets of keys work.
 
 ## Where things live
 
@@ -41,6 +56,7 @@ With one player, both sets of keys work.
 | `src/stage`    | The city, sky, dust, fire and camera                                                      |
 | `src/ui`       | Title, builder, health bars, touch buttons                                                |
 | `src/core`     | Sound, controls, saving, keeping it smooth                                                |
+| `src/net`      | Two devices: finding each other, and keeping one fight the same on both                   |
 | `audio`        | The recipe for every sound: which recordings, how slowed down, how layered                |
 | `test`         | Checks that play the game by themselves                                                   |
 
@@ -51,7 +67,7 @@ With one player, both sets of keys work.
 - **A new color**: add one to `PALETTES` in `src/creature/palettes.js` and to `color` in `catalog.js`.
 - After adding a part, run `node tools/icons.mjs` to photograph it for the builder buttons.
 
-Run `npm test` after every change. It takes about five minutes and says in plain words what broke.
+Run `npm test` after every change. It takes several minutes and says in plain words what broke.
 
 ## Sounds
 

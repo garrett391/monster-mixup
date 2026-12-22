@@ -9,6 +9,9 @@ const jobs = [
   ['picture quality adapts to the device', ['test/quality.mjs']],
   ['a whole match works on a phone', ['test/after.mjs', 'phone']],
   ['two players can share a screen', ['test/two.mjs']],
+  ['two devices see the same fight', ['test/twin.mjs']],
+  ['two devices can play together', ['test/apart.mjs', 'fight']],
+  ['a friend can leave, vanish or come by link', ['test/apart.mjs', 'leave']],
 ];
 let bad = 0;
 for (const [what, args] of jobs) {

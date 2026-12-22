@@ -50,6 +50,7 @@ export class Hud {
       s.pips.dataset.n = 0;
       s.last = {};
       s.hits.textContent = '';
+      if (i === o.me) s.name.prepend(el('em', { text: 'YOU' }));
       fit(s.name, 17, 9);
     });
     this.names = names;

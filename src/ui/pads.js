@@ -8,11 +8,13 @@ export class Pads {
     this.input = input;
   }
 
-  set(recipes, players) {
+  // first: whose buttons these are. On two devices the second player's own screen starts with monster 1.
+  set(recipes, players, first = 0) {
     this.root.replaceChildren();
     this.root.dataset.players = players;
+    this.first = first;
     this.lights = [];
-    for (let p = 0; p < players; p++) this.root.append(this.pad(p, recipes[p]));
+    for (let p = 0; p < players; p++) this.root.append(this.pad(p, recipes[p + first]));
   }
 
   pad(p, r) {
@@ -106,7 +108,7 @@ export class Pads {
 
   update(match) {
     this.lights?.forEach((b, i) => {
-      const m = match.f[i].meter;
+      const m = match.f[i + this.first].meter;
       const q = m >= 100 ? 101 : Math.floor(m);
       if (b.q === q) return;
       b.q = q;

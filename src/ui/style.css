@@ -206,6 +206,19 @@ svg {
     0 calc(var(--u) * 7) 0 calc(var(--u) * 3) var(--ink),
     0 0 0 calc(var(--u) * 3) var(--ink);
 }
+.big.far {
+  background: #2f9e58;
+  text-shadow: 0 calc(var(--u) * 2) 0 #14572c;
+  box-shadow:
+    inset 0 calc(var(--u) * 3) 0 #ffffff59,
+    0 calc(var(--u) * 7) 0 #14572c,
+    0 calc(var(--u) * 7) 0 calc(var(--u) * 3) var(--ink),
+    0 0 0 calc(var(--u) * 3) var(--ink);
+}
+.big:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .big.plain {
   font-size: calc(var(--u) * 20);
   background: var(--raised);
@@ -758,6 +771,15 @@ svg {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
+}
+.nm em {
+  margin-right: 0.5em;
+  padding: 0.15em 0.5em 0;
+  border-radius: 99px;
+  background: var(--paper);
+  color: var(--ink);
+  font-style: normal;
+  text-shadow: none;
 }
 .s1 .nm {
   text-align: right;
@@ -1377,6 +1399,39 @@ svg {
     0 0 calc(var(--u) * 14) var(--ink);
   text-wrap: balance;
 }
+.paper:not(.read) p {
+  text-align: center;
+  text-wrap: balance;
+  font-size: calc(var(--u) * 17);
+  line-height: 1.25;
+}
+/* the four letters that bring two devices together */
+.code {
+  width: 100%;
+  text-align: center;
+  font: 400 calc(var(--u) * 52) / 1.2 var(--display);
+  letter-spacing: 0.08em;
+}
+div.code {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 9);
+  letter-spacing: 0;
+}
+.code b {
+  width: calc(var(--u) * 66);
+  padding: calc(var(--u) * 8) 0 calc(var(--u) * 4);
+  border-radius: calc(var(--u) * 12);
+  font-weight: 400;
+  background: var(--paper);
+  color: var(--ink);
+}
+input.code {
+  padding: calc(var(--u) * 8) 0 calc(var(--u) * 4);
+  border-radius: calc(var(--u) * 16);
+  background: var(--paper);
+  color: var(--ink);
+}
 .paper.read {
   width: min(100%, 560px);
   padding: calc(var(--u) * 20);
@@ -1407,8 +1462,14 @@ svg {
 }
 .duo {
   display: grid;
+  gap: calc(var(--u) * 15);
+}
+[data-shape='wide'] .duo {
   grid-template-columns: 1fr 1fr;
-  gap: calc(var(--u) * 14);
+}
+[data-shape='wide'] .duo .big {
+  padding-inline: 0;
+  font-size: calc(var(--u) * 20);
 }
 [data-shape='wide'] #sheet.clear .paper {
   width: min(100%, calc(var(--u) * 560));

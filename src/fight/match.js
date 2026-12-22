@@ -75,9 +75,11 @@ export class Match {
       me.live = live;
       const inp = live ? (this.brain[i] ? this.brain[i].think(dt, me, f[1 - i]) : inputs[i]) : REST;
       me.tick(dt, inp ?? REST, f[1 - i]);
+      this.umpire?.after(i);
     });
     this.apart(dt);
     this.arsenal.update(dt);
+    this.umpire?.after(2);
     this[this.phase]?.(real);
     stage.update(dt);
     this.post.mix.uniforms.uPunch.value *= Math.exp(-dt * 9);

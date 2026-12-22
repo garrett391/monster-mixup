@@ -15,6 +15,8 @@ import { Builder } from './ui/builder.js';
 import { Hud } from './ui/hud.js';
 import { Pads } from './ui/pads.js';
 import { el, ICON, fit } from './ui/dom.js';
+import { Party } from './net/party.js';
+import { clean, LONG } from './net/link.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -102,6 +104,7 @@ const state = {
   step: 0,
   match: null,
   paused: false,
+  run: 0, // counts matches, so one that was abandoned while loading knows it
 };
 const label = (r) => r.called || nameOf(r);
 
@@ -115,13 +118,13 @@ const builder = new Builder($('#build'), {
   onarena: (k) => stage.setTime(k, seed),
 });
 // A photograph of the monster on show: small and square for the shelf, or the whole picture for the versus screen.
-function snap(square) {
+function snap(square, wide = 720) {
   room.flush();
   post.render(stage.scene, stage.cam);
   const c = document.createElement('canvas');
   const { width: w, height: h } = canvas;
   const s = square ? Math.min(w, h) : 0;
-  c.width = square ? 132 : Math.min(720, w);
+  c.width = square ? 132 : Math.min(wide, w);
   c.height = square ? 132 : Math.round((c.width * h) / w);
   c.getContext('2d').drawImage(canvas, s ? (w - s) / 2 : 0, s ? (h - s) / 2 : 0, s || w, s || h, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.8);
@@ -155,8 +158,36 @@ const uncard = () => {
 };
 const big = (text, fn, cls = '') => el('button', { class: `big ${cls}`, text, onclick: () => (sound.play('go'), fn()) });
 
+// ---- two devices ----
+const party = new Party({
+  state,
+  card,
+  uncard,
+  big: (...a) => big(...a),
+  plan: () => ({ arena: save.get('arena'), seed: seed + Math.floor(Math.random() * 50) }),
+  build: () => build(0),
+  fight: (plan) => fight(plan),
+  leave() {
+    // only my own monster comes home with me
+    state.picks = [save.recipe('last') ?? { ...PRESETS[0] }, save.recipe('enemy')];
+    state.pics = [];
+    cover(false);
+    title();
+  },
+  pause: () => state.match && !state.match.over && !state.paused && stop(),
+  resume: () => state.paused && go(),
+  refresh: () => state.paused && stop(),
+  note: (text) => (builder.who.textContent = text ?? 'BUILD YOUR MONSTER'),
+});
+
 // ---- screens ----
+// Going home from a game on two devices hangs up first.
 function home() {
+  if (party.on) party.leave();
+  else title();
+}
+
+function title() {
   endMatch();
   uncard();
   mode('title');
@@ -170,7 +201,6 @@ function start(players) {
   sound.wake();
   sound.play('go');
   state.players = players;
-  input.players = players;
   build(0);
   if (players === 1) setTimeout(() => sound.play('say_choose_your_character', 0.9), 350);
 }
@@ -182,6 +212,18 @@ function build(step) {
   room.open();
   mode('build');
   sound.music('menu');
+  if (party.on) {
+    party.building();
+    // both build at once; the one who started the game also picks the place
+    builder.open(state.picks[party.me], {
+      side: party.me,
+      label: 'BUILD YOUR MONSTER',
+      go: 'READY!',
+      first: true,
+      fight: party.me === 0,
+    });
+    return;
+  }
   const two = state.players === 2;
   if (two) {
     sound.play(step ? 'say_player_2' : 'say_player_1', 0.9);
@@ -207,6 +249,13 @@ function build(step) {
 }
 
 function ready(r) {
+  if (party.on) {
+    state.pics[party.me] = snap(false, 480);
+    state.picks[party.me] = r;
+    save.set('last', r);
+    party.ready(r, state.pics[party.me]);
+    return;
+  }
   state.pics[state.step] = snap();
   state.picks[state.step] = r;
   save.set(state.step ? 'enemy' : 'last', r);
@@ -215,9 +264,14 @@ function ready(r) {
 }
 
 // Both names slam in while the arena is rebuilt behind them.
-async function fight() {
+// plan: the place, when the other device has to show the same one.
+async function fight(plan) {
   if (state.loading) return; // one tap is enough
+  endMatch();
   state.loading = true;
+  const run = state.run;
+  const two = party.on;
+  if (two) party.loading();
   const names = state.picks.map(label);
   uncard();
   const split = el(
@@ -232,13 +286,13 @@ async function fight() {
   sound.play('hit_big', 0.8);
   sound.play('say_prepare_yourself', 0.9, 0, { delay: 0.25 });
   sound.music(null);
-  endMatch();
   room.close();
   const t0 = performance.now();
   await wait(60);
   try {
     const data = await Promise.all(state.picks.map((r) => maker.get(r)));
-    stage.setTime(save.get('arena'), seed + Math.floor(Math.random() * 50));
+    if (run !== state.run) return;
+    stage.setTime(plan?.arena ?? save.get('arena'), plan?.seed ?? seed + Math.floor(Math.random() * 50));
     stage.fx.shake = 0;
     const m = new Match({
       stage,
@@ -247,7 +301,7 @@ async function fight() {
       arsenal,
       recipes: state.picks,
       data: data.map((d, i) => ({ ...d, recipe: { ...state.picks[i] } })),
-      players: state.players,
+      players: two ? 2 : state.players,
       level: save.get('level'),
       tell,
     });
@@ -255,11 +309,17 @@ async function fight() {
     state.match = m;
     $('#hud').classList.add('away');
     mode('fight');
-    hud.start(m, names, { touch: 'touch' in app.dataset, players: state.players });
-    pads.set(state.picks, state.players);
+    // on two devices every control here belongs to the one monster of this device
+    const own = two ? 1 : state.players;
+    input.players = own;
+    hud.start(m, names, { touch: 'touch' in app.dataset, players: own, me: two ? party.me : -1 });
+    pads.set(state.picks, own, two ? party.me : 0);
+    if (two) party.pair(m);
     renderer.compile(stage.scene, stage.cam);
     state.hold = true;
-    await wait(Math.max(0, 1500 - (performance.now() - t0)));
+    if (two) party.link.send({ loaded: 1 });
+    await Promise.all([wait(Math.max(0, 1500 - (performance.now() - t0))), two && party.loaded]);
+    if (run !== state.run) return;
     state.hold = false;
     m.t = 0;
     sound.music('fight');
@@ -267,17 +327,21 @@ async function fight() {
     cover(false);
   } catch (e) {
     console.error(e);
+    if (run !== state.run) return;
     cover(false);
-    build(1);
+    if (two) home();
+    else build(1);
   }
   state.loading = false;
 }
 
 function endMatch() {
+  state.run++;
   delete app.dataset.won;
   state.match?.dispose();
   state.match = null;
-  state.paused = false;
+  party.twin = null;
+  state.paused = state.loading = state.hold = false;
 }
 
 // Things the match wants shown.
@@ -303,16 +367,20 @@ function tell(what, info) {
 }
 
 function over({ who, perfect }) {
-  const lost = state.players === 1 && who === 1;
+  const lost = !party.on && state.players === 1 && who === 1;
   const acts = el(
     'div',
     { class: 'acts' },
-    big(lost ? 'TRY AGAIN!' : 'FIGHT AGAIN!', fight),
-    big(
-      state.players === 1 ? 'NEW ENEMY' : 'NEW MONSTERS',
-      () => (state.players === 1 ? ((state.picks[1] = randomMonster()), build(1)) : build(0)),
-      'two'
-    ),
+    ...(party.on
+      ? [big('FIGHT AGAIN!', () => party.want('again')), big('NEW MONSTERS', () => party.want('build'), 'two')]
+      : [
+          big(lost ? 'TRY AGAIN!' : 'FIGHT AGAIN!', fight),
+          big(
+            state.players === 1 ? 'NEW ENEMY' : 'NEW MONSTERS',
+            () => (state.players === 1 ? ((state.picks[1] = randomMonster()), build(1)) : build(0)),
+            'two'
+          ),
+        ]),
     big('HOME', home, 'plain')
   );
   app.dataset.won = '';
@@ -323,22 +391,36 @@ function over({ who, perfect }) {
 
 function pause() {
   if (state.mode !== 'fight' || state.paused || !state.match || state.match.over || state.hold) return;
+  party.link?.send({ pause: true });
+  stop();
+}
+
+function stop() {
   state.paused = true;
   input.clear();
+  party.twin?.rest();
   sound.hush();
+  // nobody fights a monster whose player is not there
+  const alone = party.friendAway;
   card(
-    el('h2', { text: 'PAUSED' }),
+    el('h2', { text: alone ? 'YOUR FRIEND IS BUSY…' : 'PAUSED' }),
     el(
       'div',
       { class: 'acts' },
-      big('KEEP FIGHTING', resume),
-      big('NEW MONSTERS', () => build(0), 'two'),
+      alone ? null : big('KEEP FIGHTING', resume),
+      big('NEW MONSTERS', () => (party.on ? party.want('build') : build(0)), 'two'),
       big('HOME', home, 'plain')
     )
   );
 }
 
 function resume() {
+  if (party.friendAway) return;
+  party.link?.send({ pause: false });
+  go();
+}
+
+function go() {
   uncard();
   state.paused = false;
 }
@@ -388,6 +470,7 @@ const speaker = () => {
 };
 $('#one').onclick = () => start(1);
 $('#two').onclick = () => start(2);
+$('#apart').onclick = () => (sound.wake(), sound.play('go'), party.open());
 $('#about').onclick = credits;
 $('#sound').onclick = () => {
   save.set('mute', !save.get('mute'));
@@ -409,17 +492,18 @@ addEventListener(
   },
   { passive: true }
 );
-view.addEventListener('pointerdown', () => state.match?.skip());
+const skip = () => (party.twin ?? state.match)?.skip();
+view.addEventListener('pointerdown', skip);
 input.any = (k) => {
-  if (state.match && state.match.phase === 'meet' && k !== 'Escape') state.match.skip();
+  if (state.match && state.match.phase === 'meet' && k !== 'Escape') skip();
   if (k === 'Escape') {
     if (state.paused) resume();
     else pause();
   }
   if (k === 'Enter' && !document.activeElement?.closest?.('button')) {
-    if (state.mode === 'title') start(1);
+    if (sheet.classList.contains('on')) sheet.querySelector('.big')?.click();
+    else if (state.mode === 'title') start(1);
     else if (state.mode === 'build') builder.go.click();
-    else sheet.querySelector('.big')?.click();
   }
 };
 document.addEventListener('visibilitychange', () => {
@@ -455,12 +539,14 @@ function frame(now) {
     if (!state.paused && !state.hold)
       while (left >= STEP) {
         left -= STEP;
-        m.tick(STEP, [input.read(0), input.read(1)]);
+        if (party.twin) party.twin.step(STEP, input.read(0));
+        else m.tick(STEP, [input.read(0), input.read(1)]);
       }
     else {
       left = 0;
       if (state.hold) m.frame(STEP, {});
     }
+    party.twin?.flush();
     m.flush();
     hud.update();
     pads.update(m);
@@ -494,7 +580,13 @@ async function boot() {
   await wait(120);
   cover(false);
   sound.music('menu');
+  // opened from a friend's link: straight to their game
+  const code = clean(location.hash.slice(1));
+  if (code.length === LONG && code === location.hash.slice(1).toUpperCase()) {
+    history.replaceState(null, '', location.pathname);
+    party.join(code);
+  }
 }
 if (typeof window !== 'undefined')
-  window.game = { state, room, builder, stage, sound, input, maker, quality, start, fight, build, home, renderer, post };
+  window.game = { state, room, builder, stage, sound, input, maker, quality, party, start, fight, build, home, renderer, post };
 boot();

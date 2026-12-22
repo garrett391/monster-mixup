@@ -239,6 +239,7 @@ export class Fighter {
       const n = this.voice.n > 1 && h.part === 'head' ? 1 + 0.1 * (this.voice.n - 1) : 1;
       this.landed = e.take({ ...h, dmg: h.dmg * this.hits * n }, this, q);
     });
+    this.umpire?.during(this.id);
     this.drift = 0;
     if (this.cast) {
       const f = m.fire,
@@ -297,8 +298,9 @@ export class Fighter {
   }
 
   // ---- being hit ------------------------------------------------------------------------------------------------
-  // Returns true if it landed clean.
-  take(h, by, at) {
+  // Returns true if it landed clean. With two devices an umpire (src/net/twin.js) rolls the dice and keeps both alike.
+  take(h, by, at, dice = this.umpire ? this.umpire.judge(this, h, at) : Math.random()) {
+    if (dice === null) return by.landed;
     if (this.inv > 0 || this.state === 'ko' || this.gone) return false;
     const fx = this.stage.fx;
     const dir = by.dir;
@@ -313,7 +315,7 @@ export class Fighter {
       this.pup.y < 0.1 &&
       this.hp > 0 &&
       ['free', 'guard', 'hurt'].includes(this.state) &&
-      (block || Math.random() < 0.34)
+      (block || dice < 0.34)
     ) {
       this.vanish(by);
       return false;
