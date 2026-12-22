@@ -53,7 +53,7 @@ export class Match {
     this.slow = 1;
     this.bestHit = [0, 0];
     this.go(first ? 'meet' : 'ready');
-    if (first) Object.assign(this.stage.view, { x: -START + 0.7, y: 1.9, d: 5.6, yaw: 0.34 });
+    if (first) Object.assign(this.stage.view, { x: -START + 0.7, y: 2.0, d: 6.6, yaw: 0.34 });
   }
 
   skip() {
@@ -119,7 +119,7 @@ export class Match {
     this.at(0.3, 1, () => this.roar(a));
     this.at(2.3, 2, () => this.tell('meet', { who: 1 }));
     this.at(2.55, 3, () => this.roar(b));
-    this.frame(dt, { x: who.x + who.dir * 0.8, y: 1.85, d: 5.6 * tall, yaw: who.dir * 0.34, speed: 5 });
+    this.frame(dt, { x: who.x + who.dir * 0.55, y: 1.95, d: 6.6 * tall, yaw: who.dir * 0.34, speed: 5 });
     if (this.t > 4.7) this.go('ready');
   }
 
@@ -226,7 +226,7 @@ export class Match {
       if (w.wins >= 2) this.later(0.9, () => this.sound.say(this.perfect ? 'say_flawless_victory' : this.players === 1 ? (w.id === 0 ? 'say_you_win' : 'say_winner') : 'say_winner', 1));
     }
     const tall = this.stage.cam.aspect < 1 ? 1.3 : 1;
-    this.frame(dt, { x: w.x + w.dir * 0.4, y: 1.9, d: 6.2 * tall, yaw: w.dir * 0.3, speed: 2.4 });
+    this.frame(dt, { x: w.x + w.dir * 0.4, y: 2.0, d: 6.9 * tall, yaw: w.dir * 0.3, speed: 2.4 });
     if (this.t > wait + 3.2 && this.cheer) this.after();
   }
 
@@ -248,7 +248,7 @@ export class Match {
   rest(dt) {
     const w = this.winner;
     const tall = this.stage.cam.aspect < 1 ? 1.3 : 1;
-    this.frame(dt, { x: w.x + w.dir * 0.4, y: 1.9, d: 6.4 * tall, yaw: w.dir * (0.3 + Math.sin(this.t * 0.25) * 0.12), speed: 1.5 });
+    this.frame(dt, { x: w.x + w.dir * 0.4, y: 1.75, d: 7.2 * tall, yaw: w.dir * (0.3 + Math.sin(this.t * 0.25) * 0.12), speed: 1.5 });
   }
 
   flush() {

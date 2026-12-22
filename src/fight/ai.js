@@ -1,7 +1,7 @@
 // The computer player. It presses the same buttons a person does, only slower or faster to react.
 const LEVELS = {
-  easy: { react: 0.42, rest: [0.9, 1.9], block: 0.08, combo: 0.25, jump: 0.05, power: 2.2, idle: 0.35, deal: 0.55, foe: 1.3 },
-  medium: { react: 0.26, rest: [0.35, 0.95], block: 0.34, combo: 0.6, jump: 0.12, power: 0.8, idle: 0.12, deal: 0.9, foe: 1.05 },
+  easy: { react: 0.42, rest: [0.8, 1.7], block: 0.08, combo: 0.3, jump: 0.05, power: 2.0, idle: 0.3, deal: 0.62, foe: 1.22 },
+  medium: { react: 0.3, rest: [0.45, 1.15], block: 0.26, combo: 0.55, jump: 0.12, power: 0.9, idle: 0.14, deal: 0.82, foe: 1.1 },
   hard: { react: 0.14, rest: [0.1, 0.4], block: 0.62, combo: 0.92, jump: 0.16, power: 0.2, idle: 0, deal: 1.12, foe: 1 },
 };
 const between = ([a, b]) => a + Math.random() * (b - a);

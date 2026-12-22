@@ -39,23 +39,23 @@ const ARMS = {
       K(0.17, 11, 0.62, { twist: 8, lean: -8, px: 0.16, rx: 0.86, ry: 0.60, rz: 0.34, jaw: 18 }),
       K(0.22, 12, 0.60, { twist: 44, lean: -21, px: 0.30, py: -0.13, rx: 0.94, ry: -0.22, rz: -0.24, rg: 0.85, rp: -18, lx: 0.0, ly: -0.42, lz: 0.5, jaw: 22 }),
       K(0.34, 4.0, 0.8, { twist: 46, rx: 0.46, ry: -0.72, rz: -0.34 }), rest(0.44, 3)],
-    { hits: [{ t0: 0.21, t1: 0.33, part: 'arm', reach: 1, dmg: 5, push: 2.2, stun: 0.26 }], cues: [{ t: 0.15, s: 'whoosh' }], push: [{ t: 0.14, v: 2.6, d: 0.14 }] }),
+    { hits: [{ t0: 0.21, t1: 0.33, part: 'arm', reach: 1, dmg: 5.5, push: 2.2, stun: 0.26 }], cues: [{ t: 0.15, s: 'whoosh' }], push: [{ t: 0.14, v: 2.6, d: 0.14 }] }),
     build(0.56, [
       K(0, 5.4, 0.8, { twist: 34, lean: 6, px: -0.04, lx: -0.18, ly: 0.70, lz: 0.72, lg: 0, lp: 24, rx: 0.5, ry: -0.3, jaw: 10 }),
       K(0.15, 11, 0.62, { twist: -6, lean: -10, px: 0.20, lx: 0.88, ly: 0.52, lz: 0.34, jaw: 20 }),
       K(0.20, 12, 0.60, { twist: -42, lean: -22, px: 0.32, py: -0.13, lx: 0.94, ly: -0.26, lz: -0.24, lg: 0.85, lp: -18, rx: 0.0, ry: -0.42, rz: 0.5 }),
       K(0.32, 4.0, 0.8, { twist: -44, lx: 0.46, ly: -0.72, lz: -0.34 }), rest(0.42, 3)],
-    { hits: [{ t0: 0.19, t1: 0.31, part: 'arm', side: -1, reach: 1, dmg: 5, push: 2.4, stun: 0.28 }], cues: [{ t: 0.13, s: 'whoosh' }], push: [{ t: 0.12, v: 2.6, d: 0.14 }] }),
+    { hits: [{ t0: 0.19, t1: 0.31, part: 'arm', side: -1, reach: 1, dmg: 5.5, push: 2.4, stun: 0.28 }], cues: [{ t: 0.13, s: 'whoosh' }], push: [{ t: 0.12, v: 2.6, d: 0.14 }] }),
     slam()],
   fists: [
     build(0.54, [
       K(0, 5.0, 0.8, { twist: -34, lean: 2, px: -0.08, rx: 0.06, ry: -0.04, rz: 0.36, rg: 1, rp: 6, lx: 0.66, ly: 0.02, lz: 0.10, jaw: 6 }),
       K(0.16, 13, 0.60, { twist: 40, lean: -18, px: 0.32, py: -0.10, rx: 1.0, ry: 0.10, rz: -0.12, rp: 0, lx: 0.2, ly: -0.2, jaw: 20 }), K(0.27, 4.4, 0.8, { rx: 0.7, ry: -0.1 }), rest(0.36, 3)],
-    { hits: [{ t0: 0.17, t1: 0.27, part: 'arm', reach: 1, dmg: 6, push: 2.8, stun: 0.27 }], cues: [{ t: 0.13, s: 'whoosh' }], push: [{ t: 0.13, v: 3.0, d: 0.13 }] }),
+    { hits: [{ t0: 0.17, t1: 0.27, part: 'arm', reach: 1, dmg: 5.5, push: 2.8, stun: 0.27 }], cues: [{ t: 0.13, s: 'whoosh' }], push: [{ t: 0.13, v: 3.0, d: 0.13 }] }),
     build(0.62, [
       K(0, 4.8, 0.8, { twist: 44, lean: 4, px: -0.06, lx: -0.30, ly: 0.06, lz: 0.92, lg: 1, rx: 0.5, ry: -0.1, jaw: 8 }),
       K(0.18, 11, 0.62, { twist: 0, px: 0.20, lx: 0.66, ly: 0.18, lz: 0.62 }), K(0.23, 13, 0.60, { twist: -52, lean: -16, px: 0.32, py: -0.10, lx: 0.94, ly: 0.16, lz: -0.36, rx: 0.1, ry: -0.3, rz: 0.4, jaw: 22 }), K(0.34, 4.2, 0.8, { lx: 0.5, lz: -0.5 }), rest(0.44, 3)],
-    { hits: [{ t0: 0.22, t1: 0.33, part: 'arm', side: -1, reach: 1, dmg: 7, push: 3.0, stun: 0.30 }], cues: [{ t: 0.16, s: 'whoosh' }], push: [{ t: 0.15, v: 3.0, d: 0.14 }] }),
+    { hits: [{ t0: 0.22, t1: 0.33, part: 'arm', side: -1, reach: 1, dmg: 6.5, push: 3.0, stun: 0.30 }], cues: [{ t: 0.16, s: 'whoosh' }], push: [{ t: 0.15, v: 3.0, d: 0.14 }] }),
     slam({ grip: 1 })],
   pincers: [
     build(0.64, [
@@ -70,21 +70,21 @@ const ARMS = {
   tentacles: [
     build(0.66, [
       K(0, 4.2, 0.75, { twist: -34, lean: 10, px: -0.08, rx: -0.40, ry: 0.55, rz: 0.60, jaw: 8 }), K(0.20, 10, 0.55, { twist: 20, lean: -8, px: 0.18, rx: 0.80, ry: 0.50, rz: 0.20 }), K(0.27, 12, 0.55, { twist: 44, lean: -18, px: 0.26, rx: 0.98, ry: -0.10, rz: -0.20 }), K(0.40, 4, 0.7, { rx: 0.6, ry: -0.5, rz: -0.3 }), rest(0.50, 2.8)],
-    { hits: [{ t0: 0.25, t1: 0.39, part: 'arm', reach: 1.0, dmg: 5, push: 2.2, stun: 0.27 }], cues: [{ t: 0.17, s: 'whip' }], push: [{ t: 0.16, v: 2.2, d: 0.14 }] }),
+    { hits: [{ t0: 0.25, t1: 0.39, part: 'arm', reach: 1.0, dmg: 6, push: 2.2, stun: 0.27 }], cues: [{ t: 0.17, s: 'whip' }], push: [{ t: 0.16, v: 2.2, d: 0.14 }] }),
     build(0.62, [
       K(0, 4.6, 0.75, { twist: 34, lean: 8, lx: -0.40, ly: 0.45, lz: 0.62, jaw: 8 }), K(0.18, 10, 0.55, { twist: -20, lean: -8, px: 0.18, lx: 0.80, ly: 0.40, lz: 0.20 }), K(0.25, 12, 0.55, { twist: -44, lean: -18, px: 0.26, lx: 0.98, ly: -0.10, lz: -0.20 }), K(0.38, 4, 0.7, { lx: 0.6, ly: -0.5, lz: -0.3 }), rest(0.48, 2.8)],
-    { hits: [{ t0: 0.23, t1: 0.37, part: 'arm', side: -1, reach: 1.0, dmg: 5, push: 2.4, stun: 0.29 }], cues: [{ t: 0.15, s: 'whip' }], push: [{ t: 0.14, v: 2.2, d: 0.14 }] }),
+    { hits: [{ t0: 0.23, t1: 0.37, part: 'arm', side: -1, reach: 1.0, dmg: 6, push: 2.4, stun: 0.29 }], cues: [{ t: 0.15, s: 'whip' }], push: [{ t: 0.14, v: 2.2, d: 0.14 }] }),
     slam({ reach: 1.0 })],
   saws: [
     build(0.62, [
       K(0, 4.4, 0.8, { twist: -48, lean: 6, px: -0.10, rx: -0.40, ry: 0.10, rz: 0.88, rg: 0.8, rr: 60, jaw: 10 }), K(0.19, 11, 0.62, { twist: 6, px: 0.18, rx: 0.70, ry: 0.10, rz: 0.60 }), K(0.24, 12, 0.60, { twist: 56, lean: -16, px: 0.30, py: -0.12, rx: 0.86, ry: 0.0, rz: -0.44, lx: 0.1, lz: 0.6, jaw: 22 }), K(0.36, 4, 0.8, { rx: 0.4, rz: -0.6 }), rest(0.46, 3)],
-    { hits: [{ t0: 0.22, t1: 0.34, part: 'arm', reach: 1.05, dmg: 6, push: 2.0, stun: 0.27, cut: true }], cues: [{ t: 0.16, s: 'whoosh' }], push: [{ t: 0.16, v: 2.6, d: 0.14 }] }),
+    { hits: [{ t0: 0.22, t1: 0.34, part: 'arm', reach: 1.05, dmg: 6.4, push: 2.0, stun: 0.27, cut: true }], cues: [{ t: 0.16, s: 'whoosh' }], push: [{ t: 0.16, v: 2.6, d: 0.14 }] }),
     build(0.60, [
       K(0, 4.8, 0.8, { twist: 48, lean: 4, lx: -0.40, ly: 0.20, lz: 0.88, lg: 0.8, lr: 60, jaw: 10 }), K(0.17, 11, 0.62, { twist: -6, px: 0.18, lx: 0.70, ly: 0.16, lz: 0.60 }), K(0.22, 12, 0.60, { twist: -56, lean: -16, px: 0.30, py: -0.12, lx: 0.86, ly: 0.04, lz: -0.44, rx: 0.1, rz: 0.6 }), K(0.34, 4, 0.8, { lx: 0.4, lz: -0.6 }), rest(0.44, 3)],
-    { hits: [{ t0: 0.20, t1: 0.32, part: 'arm', side: -1, reach: 1.05, dmg: 6, push: 2.2, stun: 0.29, cut: true }], cues: [{ t: 0.14, s: 'whoosh' }], push: [{ t: 0.14, v: 2.6, d: 0.14 }] }),
+    { hits: [{ t0: 0.20, t1: 0.32, part: 'arm', side: -1, reach: 1.05, dmg: 6.4, push: 2.2, stun: 0.29, cut: true }], cues: [{ t: 0.14, s: 'whoosh' }], push: [{ t: 0.14, v: 2.6, d: 0.14 }] }),
     build(0.92, [
       K(0, 3.8, 0.85, { lean: 14, px: -0.16, ...both({ x: -0.25, y: 0.55, z: 0.85, g: 0.8, r: 40 }), jaw: 26, wing: 0.8 }), K(0.30, 11, 0.62, { lean: -14, px: 0.28, ...both({ x: 0.72, y: 0.30, z: 0.50 }) }), K(0.35, 12, 0.6, { lean: -30, px: 0.42, py: -0.16, ...both({ x: 0.86, y: -0.12, z: -0.34 }), jaw: 34 }), K(0.52, 4, 0.8, { lean: -22 }), rest(0.66, 2.7)],
-    { hits: [{ t0: 0.34, t1: 0.47, part: 'arms', reach: 1.05, dmg: 12, push: 5.2, stun: 0.44, heavy: true, cut: true }], cues: [{ t: 0.26, s: 'whoosh_big' }], push: [{ t: 0.27, v: 3.4, d: 0.16 }] })],
+    { hits: [{ t0: 0.34, t1: 0.47, part: 'arms', reach: 1.05, dmg: 12.5, push: 5.2, stun: 0.44, heavy: true, cut: true }], cues: [{ t: 0.26, s: 'whoosh_big' }], push: [{ t: 0.27, v: 3.4, d: 0.16 }] })],
 };
 
 // A beast fights with its own front paws: swat, swat, then rears up and comes down with both.
@@ -109,7 +109,7 @@ const HEADS = {
   bull: build(0.98, [K(0, 3.8, 0.85, { hx: -0.12, hy: -0.62, hp: -46, lean: -8, px: -0.22, py: -0.14, jaw: 0, ...both({ x: 0.1, y: -0.6, z: 0.45 }) }), K(0.30, 9, 0.7, { hx: 0.55, hy: -0.60, hp: -36, lean: -34, px: 0.46, py: -0.20 }), K(0.44, 12, 0.58, { hx: 0.40, hy: 0.55, hp: 38, lean: 8, px: 0.40, py: 0.03, jaw: 20 }), rest(0.62, 2.7)],
     { hits: [{ t0: 0.36, t1: 0.54, part: 'head', reach: 1.0, dmg: 12, push: 3.6, stun: 0.5, heavy: true, lift: 6.0 }], cues: [{ t: 0.03, s: 'snarl' }, { t: 0.40, s: 'whoosh_big' }], push: [{ t: 0.24, v: 6.0, d: 0.26 }] }),
   kraken: build(0.84, [K(0, 4.0, 0.8, { hx: -0.36, hy: 0.30, hp: 34, jaw: 0, lean: 14, px: -0.14 }), K(0.24, 11, 0.58, { hx: 0.62, hy: -0.10, hp: -30, jaw: 40, lean: -26, px: 0.40, py: -0.12 }), K(0.40, 7, 0.55, { hp: -8, hr: 16 }), K(0.48, 7, 0.55, { hr: -16 }), rest(0.58, 2.8)],
-    { stagger: 0.10, hits: [{ t0: 0.28, t1: 0.44, part: 'head', reach: 1.0, dmg: 10, push: 2.8, stun: 0.42 }], cues: [{ t: 0.04, s: 'snarl' }, { t: 0.21, s: 'whip' }], push: [{ t: 0.20, v: 3.8, d: 0.17 }] }),
+    { stagger: 0.10, hits: [{ t0: 0.28, t1: 0.44, part: 'head', reach: 1.0, dmg: 11, push: 2.8, stun: 0.42 }], cues: [{ t: 0.04, s: 'snarl' }, { t: 0.21, s: 'whip' }], push: [{ t: 0.20, v: 3.8, d: 0.17 }] }),
 };
 
 // ---- tails --------------------------------------------------------------------------------------------------------
@@ -119,8 +119,8 @@ const spin = (o = {}) => build(o.time ?? 1.12, [
 { spin: true, hits: [{ t0: 0.40, t1: 0.66, part: 'tail', reach: 1, dmg: o.dmg ?? 11, push: o.push ?? 6.5, stun: 0.5, heavy: true, lift: o.lift ?? 3.4 }], cues: [{ t: 0.30, s: 'whoosh_big' }], push: [{ t: 0.22, v: 1.8, d: 0.3 }] });
 const over = (o = {}) => build(1.0, [
   K(0, 3.6, 0.8, { over: 0.9, ox: -1.0, oy: 0.55, lean: -12, py: -0.12, px: -0.10, hx: -0.10, hy: -0.16, jaw: o.jaw ?? 10 }), K(0.36, 11, 0.62, { over: 1, ox: 0.62, oy: -0.70, lean: -26, py: -0.18, px: 0.30, jaw: o.jaw ? 34 : 14 }), K(0.46, 12, 0.7, { jaw: 0 }), K(0.56, 4.5, 0.8, { ox: -0.3, oy: 0.4, over: 0.8, lean: -8 }), K(0.72, 3, 0.9, { over: 0, lean: 0, px: 0 }), rest(0.80, 2.8)],
-{ hits: [{ t0: 0.40, t1: 0.54, part: 'tail', reach: 1, dmg: 11, push: 3.2, stun: 0.48, heavy: true, poison: o.poison }], cues: [{ t: 0.04, s: 'hiss' }, { t: 0.33, s: 'whip' }], push: [{ t: 0.30, v: 2.6, d: 0.16 }] });
-const TAILS = { whip: spin({ dmg: 9, push: 5.6, time: 1.04 }), club: spin({ dmg: 14, push: 8, lift: 4.6, time: 1.2 }), fluke: spin({ dmg: 10, push: 6.8, lift: 4.0 }), stinger: over({ poison: 4 }), snake: over({ jaw: 26 }) };
+{ hits: [{ t0: 0.40, t1: 0.54, part: 'tail', reach: 1, dmg: o.dmg ?? 11, push: 3.2, stun: 0.48, heavy: true, poison: o.poison, bite: o.bite }], cues: [{ t: 0.04, s: 'hiss' }, { t: 0.33, s: 'whip' }], push: [{ t: 0.30, v: 2.6, d: 0.16 }] });
+const TAILS = { whip: spin({ dmg: 9, push: 5.6, time: 1.04 }), club: spin({ dmg: 14, push: 8, lift: 4.6, time: 1.2 }), fluke: spin({ dmg: 10, push: 6.8, lift: 4.0 }), stinger: over({ poison: 4 }), snake: over({ jaw: 26, dmg: 12.5, bite: true }) };
 
 // ---- powers -------------------------------------------------------------------------------------------------------
 const breath = (hold, o = {}) => build(0.62 + hold + 0.42, [

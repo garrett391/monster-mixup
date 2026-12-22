@@ -1,0 +1,381 @@
+// Monster Mix-Up. This file only introduces the pieces to each other: screens, stage, sound, controls and the clock.
+import * as THREE from 'three';
+import { Stage } from './stage/stage.js';
+import { Post } from './stage/post.js';
+import { Arsenal } from './fight/powers.js';
+import { Match } from './fight/match.js';
+import { PRESETS, title as nameOf, randomMonster } from './fight/catalog.js';
+import { Sound, CREDITS } from './core/audio.js';
+import { Maker } from './core/maker.js';
+import { Input } from './core/input.js';
+import { Quality } from './core/quality.js';
+import { save } from './core/save.js';
+import { Showroom } from './ui/showroom.js';
+import { Builder } from './ui/builder.js';
+import { Hud } from './ui/hud.js';
+import { Pads } from './ui/pads.js';
+import { el, ICON, fit } from './ui/dom.js';
+
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const view = $('#view');
+const canvas = $('#c');
+const veil = $('#veil');
+const sheet = $('#sheet');
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// ---- machinery ----
+const coarse = matchMedia('(pointer: coarse)').matches;
+const small = coarse || (navigator.hardwareConcurrency ?? 8) <= 4;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (coarse) app.dataset.touch = '';
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const stage = new Stage(renderer, small);
+stage.calm = calm;
+const post = new Post(renderer, small ? 2 : 4);
+const sound = new Sound();
+const maker = new Maker(small ? 1.35 : 1.1);
+const input = new Input();
+const arsenal = new Arsenal(stage.scene, stage.fx, stage.ground, stage.city);
+const room = new Showroom({ stage, arsenal, maker, sound });
+const seed = 1 + Math.floor(Math.random() * 900);
+
+const size = () => {
+  const w = view.clientWidth;
+  const h = view.clientHeight;
+  if (!w || !h) return;
+  const d = Math.min(devicePixelRatio || 1, small ? 1.75 : 2) * quality.k;
+  const W = Math.max(2, Math.round(w * d));
+  const H = Math.max(2, Math.round(h * d));
+  if (canvas.width !== W || canvas.height !== H) {
+    renderer.setSize(W, H, false);
+    post.size(W, H);
+  }
+  stage.cam.aspect = w / h;
+  stage.cam.updateProjectionMatrix();
+};
+const quality = new Quality(size, small ? 0.85 : 1);
+
+function shape() {
+  const w = innerWidth;
+  const h = innerHeight;
+  const wide = w > h * 1.08;
+  app.dataset.shape = wide ? 'wide' : 'tall';
+  const u = wide ? Math.min(w / 844, h / 390) : Math.min(w / 390, h / 720);
+  app.style.setProperty('--u', `${Math.max(0.62, Math.min(1.9, u)).toFixed(3)}px`);
+  size();
+  if (state.mode === 'build') builder.fitName();
+}
+
+// ---- state ----
+const state = { mode: 'title', players: 1, picks: [save.recipe('last') ?? { ...PRESETS[0] }, save.recipe('enemy')], pics: [], step: 0, match: null, paused: false };
+const label = (r) => r.called || nameOf(r);
+
+const hud = new Hud($('#hud'), { onpause: () => pause(), onfull: () => sound.play('pick', 0.5) });
+const pads = new Pads($('#pads'), input);
+const builder = new Builder($('#build'), {
+  room,
+  sound,
+  onback: () => (state.step === 0 ? home() : build(0)),
+  onready: (r) => ready(r),
+  onarena: (k) => stage.setTime(k, seed),
+});
+// A photograph of the monster on show: small and square for the shelf, or the whole picture for the versus screen.
+function snap(square) {
+  room.flush();
+  post.render(stage.scene, stage.cam);
+  const c = document.createElement('canvas');
+  const { width: w, height: h } = canvas;
+  const s = square ? Math.min(w, h) : 0;
+  c.width = square ? 132 : Math.min(720, w);
+  c.height = square ? 132 : Math.round((c.width * h) / w);
+  c.getContext('2d').drawImage(canvas, s ? (w - s) / 2 : 0, s ? (h - s) / 2 : 0, s || w, s || h, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+builder.portrait = () => snap(true);
+
+function mode(m) {
+  state.mode = m;
+  app.dataset.mode = m;
+  input.on = m === 'fight';
+  input.clear();
+  shape();
+}
+
+function cover(on, content) {
+  if (content) veil.replaceChildren(content);
+  veil.classList.toggle('on', on);
+}
+
+const egg = () => el('div', { class: 'egg' }, el('i'), el('span', { text: 'HATCHING…' }));
+
+function card(...kids) {
+  sheet.className = 'on';
+  sheet.replaceChildren(el('div', { class: 'paper' }, ...kids));
+}
+const uncard = () => {
+  sheet.className = '';
+  sheet.replaceChildren();
+};
+const big = (text, fn, cls = '') => el('button', { class: `big ${cls}`, text, onclick: () => (sound.play('go'), fn()) });
+
+// ---- screens ----
+function home() {
+  endMatch();
+  uncard();
+  mode('title');
+  state.step = 0;
+  room.open();
+  room.show(state.picks[0], 'quiet');
+  sound.music('menu');
+}
+
+function start(players) {
+  sound.wake();
+  sound.play('go');
+  state.players = players;
+  input.players = players;
+  build(0);
+  setTimeout(() => sound.play('say_choose_your_character', 0.9), 350);
+}
+
+function build(step) {
+  endMatch();
+  uncard();
+  state.step = step;
+  room.open();
+  mode('build');
+  sound.music('menu');
+  const two = state.players === 2;
+  if (step === 0) builder.open(state.picks[0], { side: 0, label: two ? 'PLAYER 1' : 'BUILD YOUR MONSTER', go: two ? 'NEXT' : 'READY!', first: true });
+  else {
+    state.picks[1] ??= { ...PRESETS[1 + Math.floor(Math.random() * (PRESETS.length - 1))] };
+    builder.open(state.picks[1], { side: 1, label: two ? 'PLAYER 2' : 'WHO WILL YOU FIGHT?', go: 'FIGHT!', fight: true, computer: !two });
+  }
+}
+
+function ready(r) {
+  state.pics[state.step] = snap();
+  state.picks[state.step] = r;
+  save.set(state.step ? 'enemy' : 'last', r);
+  if (state.step === 0) build(1);
+  else fight();
+}
+
+// Both names slam in while the arena is rebuilt behind them.
+async function fight() {
+  const names = state.picks.map(label);
+  uncard();
+  const split = el('div', { class: 'versus' }, el('div', { class: 'a', style: `--pic:url(${state.pics[0]})` }, el('span', { text: names[0] })), el('div', { class: 'b', style: `--pic:url(${state.pics[1]})` }, el('span', { text: names[1] })), el('b', { text: 'VS' }));
+  cover(true, split);
+  split.querySelectorAll('span').forEach((s) => fit(s, Math.min(76, innerWidth / (app.dataset.shape === 'wide' ? 15 : 8)), 18));
+  sound.play('hit_big', 0.8);
+  sound.music(null);
+  endMatch();
+  room.close();
+  const t0 = performance.now();
+  await wait(60);
+  try {
+    const data = await Promise.all(state.picks.map((r) => maker.get(r)));
+    stage.setTime(save.get('arena'), seed + Math.floor(Math.random() * 50));
+    stage.fx.shake = 0;
+    const m = new Match({ stage, post, sound, arsenal, recipes: state.picks, data: data.map((d, i) => ({ ...d, recipe: { ...state.picks[i] } })), players: state.players, level: save.get('level'), tell });
+    for (const f of m.f) f.onPower = (q) => hud.power(q);
+    state.match = m;
+    $('#hud').classList.add('away');
+    mode('fight');
+    hud.start(m, names, { touch: 'touch' in app.dataset, players: state.players });
+    pads.set(state.picks, state.players);
+    renderer.compile(stage.scene, stage.cam);
+    state.hold = true;
+    await wait(Math.max(0, 1500 - (performance.now() - t0)));
+    state.hold = false;
+    m.t = 0;
+    sound.music('fight');
+    cover(false);
+  } catch (e) {
+    console.error(e);
+    cover(false);
+    build(1);
+  }
+}
+
+function endMatch() {
+  state.match?.dispose();
+  state.match = null;
+  state.paused = false;
+}
+
+// Things the match wants shown.
+function tell(what, info) {
+  const m = state.match;
+  if (what === 'meet') hud.meet(info.who);
+  if (what === 'round') $('#hud').classList.remove('away');
+  if (what === 'over') $('#hud').classList.add('away');
+  if (what === 'round') hud.say(info.last ? 'FINAL ROUND' : `ROUND ${info.n}`, info.last ? 'long' : '', 1150);
+  if (what === 'fight') hud.say('FIGHT!', 'huge', 700);
+  if (what === 'ko') hud.say('K.O.!', 'huge', 1600);
+  if (what === 'time') hud.say('TIME’S UP!', 'long', 1200);
+  if (what === 'combo') hud.hits(info.who, info.n);
+  if (what === 'cheer' && !info.over) hud.say(`${hud.names[info.who]} WINS!`, 'long', 1900);
+  if (what === 'wipe') {
+    cover(true, el('span'));
+    setTimeout(() => cover(false), 170);
+  }
+  if (what === 'over') over(info, m);
+}
+
+function over({ who, perfect }) {
+  const lost = state.players === 1 && who === 1;
+  const acts = el('div', { class: 'acts' }, big(lost ? 'TRY AGAIN!' : 'FIGHT AGAIN!', fight), big(state.players === 1 ? 'NEW ENEMY' : 'NEW MONSTERS', () => (state.players === 1 ? ((state.picks[1] = randomMonster()), build(1)) : build(0)), 'two'), big('HOME', home, 'plain'));
+  card(el('h2', { text: `${hud.names[who]} WINS!${perfect ? ' PERFECT!' : ''}` }), acts);
+  sheet.classList.add('clear');
+  sound.music('menu');
+}
+
+function pause() {
+  if (state.mode !== 'fight' || state.paused || !state.match || state.match.over || state.hold) return;
+  state.paused = true;
+  input.clear();
+  sound.hush();
+  card(el('h2', { text: 'PAUSED' }), el('div', { class: 'acts' }, big('KEEP FIGHTING', resume), big('NEW MONSTERS', () => build(0), 'two'), big('HOME', home, 'plain')));
+}
+
+function resume() {
+  uncard();
+  state.paused = false;
+}
+
+function credits() {
+  sound.play('click');
+  const by = {};
+  for (const [name, who, licence] of CREDITS) (by[`${who}|${licence}`] ??= []).push(name);
+  const list = Object.entries(by).map(([k, names]) => {
+    const [who, licence] = k.split('|');
+    return el('li', {}, el('b', { text: who }), ` (${licence}): ${names.join(', ')}`);
+  });
+  const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener', text });
+  const text = el(
+    'div',
+    { class: 'scroll' },
+    el('p', { text: 'Every sound here is a real recording shared by the person who made it. Animal voices were slowed down and layered to make giants out of them.' }),
+    el('ul', {}, ...list),
+    el('p', {}, 'Licenses: ', link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0'), ', ', link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', ', link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0'), '. The mixes that use CC BY-SA sounds are shared under CC BY-SA 3.0 too.'),
+    el('p', { text: 'Most of the freesound recordings came by way of the Stendhal and 0 A.D. projects and the CC0 collection by lavenderdotpet.' })
+  );
+  sheet.className = 'on';
+  sheet.replaceChildren(el('div', { class: 'paper read' }, el('h2', { text: 'SOUNDS BY' }), text, big('OK', uncard)));
+}
+
+// ---- buttons on the title ----
+const speaker = () => {
+  $('#sound').innerHTML = save.get('mute') ? ICON.quiet : ICON.loud;
+  $('#sound').setAttribute('aria-pressed', String(!save.get('mute')));
+};
+$('#one').onclick = () => start(1);
+$('#two').onclick = () => start(2);
+$('#about').onclick = credits;
+$('#sound').onclick = () => {
+  save.set('mute', !save.get('mute'));
+  sound.mute(save.get('mute'));
+  speaker();
+  sound.play('click');
+};
+speaker();
+
+// ---- waking up, going away, changing shape ----
+for (const k of ['pointerdown', 'keydown', 'touchend']) addEventListener(k, () => sound.wake(), { passive: true, capture: true });
+addEventListener('touchstart', () => {
+  if (!('touch' in app.dataset)) {
+    app.dataset.touch = '';
+    shape();
+  }
+}, { passive: true });
+view.addEventListener('pointerdown', () => state.match?.skip());
+input.any = (k) => {
+  if (state.match && state.match.phase === 'meet' && k !== 'Escape') state.match.skip();
+  if (k === 'Escape') {
+    if (state.paused) resume();
+    else pause();
+  }
+  if (k === 'Enter' && !document.activeElement?.closest?.('button')) {
+    if (state.mode === 'title') start(1);
+    else if (state.mode === 'build') builder.go.click();
+    else sheet.querySelector('.big')?.click();
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+addEventListener('resize', shape);
+new ResizeObserver(size).observe(view);
+
+// Where the show-off camera stands on each screen.
+function look() {
+  if (state.mode !== 'title') return {};
+  return app.dataset.shape === 'wide' ? { y: 1.7, left: 0.21 } : { y: 1.5 };
+}
+
+// ---- the clock ----
+const STEP = 1 / 60;
+let last = 0;
+let left = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = (now - last) / 1000;
+  last = now;
+  if (document.hidden) return;
+  left = Math.min(left + Math.min(dt, 0.1), STEP * 4);
+  input.poll();
+  const m = state.match;
+  if (m) {
+    if (!state.paused && !state.hold)
+      while (left >= STEP) {
+        left -= STEP;
+        m.tick(STEP, [input.read(0), input.read(1)]);
+      }
+    else {
+      left = 0;
+      if (state.hold) m.frame(STEP, {});
+    }
+    m.flush();
+    hud.update();
+    pads.update(m);
+  } else {
+    while (left >= STEP) {
+      left -= STEP;
+      room.tick(STEP);
+      room.frame(STEP, look());
+    }
+    room.flush();
+  }
+  post.render(stage.scene, stage.cam);
+  if (!state.paused) quality.sample(dt);
+}
+
+async function boot() {
+  shape();
+  sound.mute(save.get('mute'));
+  sound.load().then(() => sound.mute(save.get('mute')));
+  stage.setTime(save.get('arena'), seed);
+  room.show(state.picks[0], 'quiet');
+  for (let i = 0; i < 400 && !room.f; i++) await wait(50);
+  room.tick(STEP);
+  room.frame(9);
+  room.flush();
+  await renderer.compileAsync?.(stage.scene, stage.cam);
+  requestAnimationFrame((t) => {
+    last = t;
+    frame(t);
+  });
+  await wait(120);
+  cover(false);
+  sound.music('menu');
+}
+if (typeof window !== 'undefined') window.game = { state, room, builder, stage, sound, input, maker, quality, start, fight, build, home, renderer, post };
+boot();

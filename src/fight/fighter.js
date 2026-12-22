@@ -13,8 +13,13 @@ const WALL = 6.35, EDGE = 7.15, GRAV = 17; const V = () => new THREE.Vector3(); 
 export class Fighter {
   constructor(data, recipe, stage, arsenal, say, id) {
     this.recipe = recipe; this.id = id; this.stage = stage; this.A = arsenal; this.say = say; this.mesh = new MonsterMesh(data); stage.scene.add(this.mesh.group); this.pup = new Puppet(this.mesh); this.moves = movesFor(recipe); this.stat = stats(recipe); this.name = title(recipe); const B = BODY[recipe.body]; Object.assign(this, B); this.scale = data.scale; for (const h of this.pup.rig.heads) h.kindMuzzle = HEADS[h.kind].muzzle ?? [0.6, -0.06, 0];
-    this.speed *= 0.86 + this.stat.f * 0.05; this.rate = 0.90 + this.stat.f * 0.03; this.hits = 0.76 + this.stat.s * 0.065; this.armor = 1.24 - this.stat.t * 0.055; this.force = 0.78 + this.stat.p * 0.07; this.weight = 0.85 + this.stat.t * 0.05; this.wings = this.pup.rig.wings.length > 0; this.voice = { pitch: { drake: 0.92, brute: 0.84, beast: 1.0, serpent: 0.96 }[recipe.body], kind: recipe.head, n: Number(recipe.heads) };
+    const q = this.stat; this.speed *= 0.84 + q.f * 0.055; this.rate = 0.86 + q.f * 0.038; this.quick = 1.10 - q.f * 0.035; this.hits = 0.80 + q.s * 0.052; this.armor = 1.20 - q.t * 0.045; this.force = 0.80 + q.p * 0.065; this.fuel = 5.2 + q.p * 1.5; this.weight = 0.85 + q.t * 0.05; this.wings = this.pup.rig.wings.length > 0; this.voice = { pitch: { drake: 0.92, brute: 0.84, beast: 1.0, serpent: 0.96 }[recipe.body], kind: recipe.head, n: Number(recipe.heads) };
     const d = this.mesh.dials; d.uPower.value.set(POWER_COLOR[recipe.power]); d.uRim.value.copy(stage.rim.color); d.uRimDir.value.set(...stage.T.sun); this.wins = 0; this.easy = 1; this.reset(0, 1);
+  }
+
+  // New color, power or stars on the same body.
+  repaint(recipe) {
+    this.recipe = recipe; this.mesh.repaint(recipe); this.moves = movesFor(recipe); this.stat = stats(recipe); this.name = title(recipe); this.mesh.dials.uPower.value.set(POWER_COLOR[recipe.power]);
   }
 
   get x() { return this.pup.x; }
@@ -23,7 +28,7 @@ export class Fighter {
 
   get dir() { return this.pup.dir; }
 
-  reset(x, dir) { this.pup.place(x, dir); this.pup.y = 0; this.hp = 100; this.shown = 100; this.meter = Math.max(this.meter ?? 0, 45); this.state = 'free'; this.t = 0; this.stun = 0; this.inv = 0; this.stop = 0; this.vy = 0; this.vx = 0; this.move = null; this.cast = null; this.buffer = null; this.combo = 0; this.comboT = 0; this.poison = 0; this.burn = 0; this.cold = 0; this.calm = 0; this.gone = false; this.guarding = false; this.jumps = 0; this.later = []; this.vanishT = 0; this.dazed = false; const d = this.mesh.dials; for (const k of ['uFlash', 'uCharge', 'uIce', 'uSick', 'uBurn', 'uGone', 'uRage']) d[k].value = 0; }
+  reset(x, dir) { this.dropCast(); this.pup.place(x, dir); this.pup.y = 0; this.hp = 100; this.shown = 100; this.meter = Math.max(this.meter ?? 0, 45); this.state = 'free'; this.t = 0; this.stun = 0; this.inv = 0; this.stop = 0; this.vy = 0; this.vx = 0; this.move = null; this.cast = null; this.buffer = null; this.combo = 0; this.comboT = 0; this.poison = 0; this.burn = 0; this.cold = 0; this.calm = 0; this.gone = false; this.guarding = false; this.jumps = 0; this.later = []; this.vanishT = 0; this.dazed = false; const d = this.mesh.dials; for (const k of ['uFlash', 'uCharge', 'uIce', 'uSick', 'uBurn', 'uGone', 'uRage']) d[k].value = 0; }
 
   setState(s) { this.state = s; this.t = 0; }
 
@@ -31,8 +36,12 @@ export class Fighter {
 
   act(name, state, o) { this.pup.play(this.moves[name], o); if (state) this.setState(state); }
 
+  // A power that gets interrupted stops at once: no breath, no sound, no glow.
+  dropCast() { if (!this.cast) return; if (this.cast.on) this.say.stop?.(this.recipe.power); this.cast.on = false; this.cast = null; this.mesh.dials.uCharge.value = 0; }
+
   // ---- attacking -----------------------------------------------------------------------------------------------
   attack(name) {
+    this.dropCast();
     if (name === 'power') { if (this.meter < 100) { this.say('empty', 0.6, this.x); return false; } this.meter = 0; this.cast = new Cast(this, this.foe, this.A, this.say); this.onPower?.(this); }
     this.move = this.moves[name]; this.moveName = name; this.pup.play(this.move, { rate: this.rate * (this.raging ? 1.12 : 1) }); this.setState('attack'); this.done = new Set(); this.cue = 0; this.landed = false; this.buffer = null; this.guarding = false; this.vx = 0; if (name === 'arm3' || name === 'power' || Math.random() < 0.35) this.say.voice(this.voice, 'attack', 0.8, this.x); return true;
   }
@@ -59,26 +68,26 @@ export class Fighter {
   // Returns true if it landed clean.
   take(h, by, at) {
     if (this.inv > 0 || this.state === 'ko' || this.gone) return false; const fx = this.stage.fx; const dir = by.dir; const away = Math.sign(this.x - by.x) || dir; const pw = h.power ? by.force : 1; const block = this.guarding && this.dir === -away && !h.low; const raging = by.raging ? 1.3 : 1;
-    if (block && this.recipe.secret === 'vanish' && this.vanishT <= 0 && !h.stream) { this.vanish(by); return false; }
+    if (this.recipe.secret === 'vanish' && this.vanishT <= 0 && !h.stream && this.pup.y < 0.1 && this.hp > 0 && ['free', 'guard', 'hurt'].includes(this.state) && (block || Math.random() < 0.34)) { this.vanish(by); return false; } // gone before it lands
     let dmg = h.dmg * pw * raging * this.armor * by.easy; if (block) dmg *= h.stream ? 0.22 : 0.12; if (this.state === 'frozen') dmg *= 1.25; this.hp = Math.max(0, this.hp - dmg); this.calm = 0; by.meter = Math.min(100, by.meter + dmg * (h.power ? 0.4 : 1.5)); this.meter = Math.min(100, this.meter + dmg * 0.9); const hard = h.heavy ? 1 : h.stream ? 0.12 : 0.45;
     const g = this.pup.g; const loc = this.pup.toModel(at.clone()); const n = (this.hitN = ((this.hitN ?? 0) + 1) % 3); const D = this.mesh.dials; void g; D.uHit.value[n].set(loc.x, loc.y, loc.z, h.stream ? 0.012 : 0.03 + hard * 0.05); D.uHitT.value.setComponent(n, 0);
     if (block) { this.say('block', 0.8, at.x); fx.sparks(at.x, at.y, at.z, 8, '#cfe4ff', 3.4, -away); fx.ring(at.x, at.y, 0.6, 1.1, '#bcd8ff', 0.2); this.vx = away * (h.push ?? 2) * 0.9; this.pup.play(this.moves.blocked); this.blockT = 0.24; this.slide(1); if (!h.stream) this.freezeFrames(by, 3); if (this.recipe.secret === 'thorns' && !h.power) by.prick(this); return false; }
     if (!h.stream) { by.combo++; by.comboT = 1.1; this.flash = h.heavy ? 1 : 0.7; } else this.flash = Math.max(this.flash ?? 0, 0.22); if (h.poison) { this.poison = Math.min(8, this.poison + h.poison); } if (h.burn) this.burn = 1; if (h.chill) this.cold = Math.min(1, this.cold + 0.16);
     if (!h.stream) { const kind = h.bite ? 'bite' : h.cut ? 'slash' : h.zap ? 'zapped' : h.part === 'tail' ? 'tail' : 'punch'; this.say(h.heavy ? 'hit_big' : 'hit', 1, at.x); this.say(kind, 0.9, at.x); fx.impact(at.x, at.y, at.z, hard, h.poison ? '#b6ff5a' : h.zap ? '#bcd4ff' : '#ffd890', away); this.freezeFrames(by, h.heavy ? 8 : 4); if (Math.random() < 0.75 || h.heavy) this.say.voice(this.voice, 'hurt', h.heavy ? 1 : 0.7, this.x); }
-    if (this.recipe.secret === 'thorns' && !h.power) by.prick(this); if (this.cast) { this.cast.on = false; this.say.stop?.(this.recipe.power); this.cast = null; this.mesh.dials.uCharge.value = 0; } if (this.state === 'frozen') { this.A.shatter(this); this.mesh.dials.uIce.value = 0; this.pup.damp = 1; }
+    if (this.recipe.secret === 'thorns' && !h.power) by.prick(this); this.dropCast(); if (this.state === 'frozen') { this.A.shatter(this); this.mesh.dials.uIce.value = 0; this.pup.damp = 1; }
     const side = at.y > this.pup.y + this.top * 0.6 ? 1 : -0.4; const k = (h.stream ? 0.12 : 0.5 + hard) / this.weight; this.pup.jolt({ lean: 250 * k * side, twist: rnd(220) * k, hx: -2.2 * k, hy: -0.6 * k * side, py: -1.0 * k, side: rnd(120) * k }); for (const q of this.pup.necks) { q.vel.x += away * 3.6 * k; q.flinch.v += 260 * k * side; } for (let i = 2; i < this.pup.tail.v.length; i++) this.pup.tail.v[i].x += away * 2.2 * k;
-    const air = this.pup.y > 0.05 || this.state === 'thrown'; const dead = this.hp <= 0; if (h.lift || air || dead) this.launch(away * ((h.push ?? 3) + (dead ? 1.6 : 0)) / this.weight, Math.max(h.lift ?? 0, dead ? 6.4 : air ? 3.6 : 0)); else if (h.stream) { this.vx = away * h.push; this.stun = Math.max(this.stun, h.stun); if (this.state !== 'hurt') { this.act('hurt', 'hurt'); this.slide(1); } this.t = 0; } else { this.vx = (away * (h.push ?? 2)) / this.weight; this.stun = h.stun; this.act(h.heavy ? 'hurtBig' : 'hurt', 'hurt'); this.slide(1); } this.move = null; this.guarding = false; return true;
+    const air = this.pup.y > 0.05 || this.state === 'thrown'; const dead = this.hp <= 0; if (h.lift || air || dead) this.launch(away * ((h.push ?? 3) + (dead ? 1.6 : 0)) / this.weight, Math.max(h.lift ?? 0, dead ? 6.4 : air ? 3.6 : 0)); else if (h.stream) { this.vx = away * h.push; this.stun = Math.max(this.stun, h.stun); if (this.state !== 'hurt') { this.act('hurt', 'hurt'); this.slide(1); } this.t = 0; } else { this.vx = (away * (h.push ?? 2)) / this.weight; this.stun = h.stun * this.quick; this.act(h.heavy ? 'hurtBig' : 'hurt', 'hurt'); this.slide(1); } this.move = null; this.guarding = false; return true;
   }
 
   slide(k) { for (const l of this.pup.legs) l.slide = k; }
 
   freezeFrames(by, n) { this.stop = n; by.stop = n; }
 
-  prick(from) { if (this.state === 'ko') return; this.hp = Math.max(1, this.hp - 1.6); this.flash = 0.5; this.say('prick', 0.7, this.x); this.stage.fx.sparks((this.x + from.x) / 2, 1.8, 0.5, 6, '#ffe27a', 3); }
+  prick(from) { if (this.state === 'ko') return; this.hp = Math.max(1, this.hp - 1.0); this.flash = 0.5; this.say('prick', 0.7, this.x); this.stage.fx.sparks((this.x + from.x) / 2, 1.8, 0.5, 6, '#ffe27a', 3); }
 
   launch(vx, vy) { this.vx = vx; this.vy = vy; this.pup.y = Math.max(this.pup.y, 0.05); this.act('thrown', 'thrown'); this.bounced = false; }
 
-  freeze(t, by) { if (this.state === 'ko' || this.pup.y > 0.05) return; this.setState('frozen'); this.stun = t; this.vx = 0; this.A.freeze(this); this.say('freeze', 1, this.x); this.stage.fx.puff(this.x, 1.2, 0.5, 6, 0.5, '#dff4ff', 0.7); void by; }
+  freeze(t, by) { if (this.state === 'ko' || this.pup.y > 0.05) return; this.dropCast(); this.move = null; this.setState('frozen'); this.stun = t; this.vx = 0; this.A.freeze(this); this.say('freeze', 1, this.x); this.stage.fx.puff(this.x, 1.2, 0.5, 6, 0.5, '#dff4ff', 0.7); void by; }
 
   // Gone in a puff, back again behind you.
   vanish(by) { this.vanishT = 3.2; this.gone = true; this.setState('gone'); this.guarding = false; this.say('vanish', 1, this.x); const fx = this.stage.fx; fx.puff(this.x, 0.8, 0.4, 7, 0.6, '#b9a8d8', 0.9); fx.puff(this.x, 1.9, 0.4, 6, 0.6, '#b9a8d8', 0.9); fx.ring(this.x, 1.5, 0.5, 3, '#c9a8ff', 0.35); this.goTo = Math.max(-WALL, Math.min(WALL, by.x - Math.sign(this.x - by.x) * (by.r + this.r + 0.35))); if (Math.abs(this.goTo - by.x) < by.r + this.r) this.goTo = by.x + Math.sign(this.x - by.x) * (by.r + this.r + 1.2); }
@@ -86,7 +95,7 @@ export class Fighter {
   // ---- one tick --------------------------------------------------------------------------------------------------
   tick(dt, inp, foe) {
     this.foe = foe; const D = this.mesh.dials; for (let i = 0; i < 3; i++) D.uHitT.value.setComponent(i, D.uHitT.value.getComponent(i) + dt); this.flash = Math.max(0, (this.flash ?? 0) - dt * 7); D.uFlash.value = this.flash * 0.62; this.shown += (this.hp - this.shown) * (1 - Math.exp(-dt * 3.2));
-    if (this.stop > 0) { this.stop--; this.queue(inp); return; } inp = this.queued(inp); this.t += dt; this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; this.inv = Math.max(0, this.inv - dt); this.vanishT -= dt; this.calm += dt; const alive = this.state !== 'ko' && this.hp > 0; if (alive && this.live) this.meter = Math.min(100, this.meter + dt * (7.5 + this.stat.p * 0.9)); this.later = this.later.filter((o) => !o.step(o, dt));
+    if (this.stop > 0) { this.stop--; this.queue(inp); return; } inp = this.queued(inp); this.t += dt; this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; this.inv = Math.max(0, this.inv - dt); this.vanishT -= dt; this.calm += dt; const alive = this.state !== 'ko' && this.hp > 0; if (alive && this.live) this.meter = Math.min(100, this.meter + dt * this.fuel); this.later = this.later.filter((o) => !o.step(o, dt));
     this.raging = alive && this.recipe.secret === 'rage' && this.hp < 36; D.uRage.value += ((this.raging ? 0.6 : 0) - D.uRage.value) * 0.05; if (alive && this.recipe.secret === 'regrow' && this.live && this.calm > 2.4 && this.hp < 100) { this.hp = Math.min(100, this.hp + dt * 2.6); if (Math.random() < dt * 9) this.stage.fx.glow.add({ x: this.x + rnd(0.7), y: 0.5 + Math.random() * 2, z: 0.6, vx: 0, vy: 0.9, vz: 0, life: 0.7, s0: 0.10, s1: 0.18, r: 0, c: [0.5, 1.5, 0.5], a: 0.8, tile: 0, fade: 0.3 }); }
     if (this.poison > 0 && alive) { const k = Math.min(this.poison, dt * 1.7); this.poison -= k; if (this.live) this.hp = Math.max(1, this.hp - k); if (Math.random() < dt * 8) this.stage.fx.goo(this.x + rnd(0.6), 1 + Math.random() * 1.4, 0.4, 1, '#8dff2e', 0.7); } D.uSick.value += ((this.poison > 0 ? 0.75 : 0) - D.uSick.value) * 0.08; this.burn = Math.max(0, this.burn - dt * 0.8); D.uBurn.value += (this.burn * 0.7 - D.uBurn.value) * 0.15; if (this.burn > 0.2 && Math.random() < dt * 20) this.stage.fx.glow.add({ x: this.x + rnd(0.6), y: 0.6 + Math.random() * 2, z: 0.5, vx: 0, vy: 1.4, vz: 0, life: 0.4, s0: 0.25, s1: 0.45, r: Math.random() * 6, solid: 0.6, c: [1.4, 0.6, 0.12], c1: [0.8, 0.1, 0], a: 0.6, tile: 4 + Math.floor(Math.random() * 4), fade: 0.3 }); this.cold = Math.max(0, this.cold - dt * 0.6); const ice = this.state === 'frozen' ? 1 : this.cold * 0.75; D.uIce.value += (ice - D.uIce.value) * 0.25; D.uGone.value += ((this.gone ? 1 : 0) - D.uGone.value) * 0.35; if (D.uGone.value > 0.93 && this.gone) this.mesh.group.visible = false; else this.mesh.group.visible = true;
     this.pup.look = this.lookAt ?? (foe ? V().set(foe.x, foe.pup.y + foe.top * 0.8, 0) : null); const s = this.state;
@@ -98,7 +107,7 @@ export class Fighter {
     else if (s === 'hurt') { this.vx *= Math.exp(-5.2 * dt); if (this.t > this.stun) { this.stun = 0; this.free(); } }
     else if (s === 'thrown') { this.fly(dt); if (this.pup.y <= 0) { const big = this.bounced ? 0.7 : 1.2; this.say('fall', this.bounced ? 0.7 : 1, this.x); this.stage.fx.slam(this.x, 0.05, big); this.stage.fx.shake = Math.max(this.stage.fx.shake, 0.35 + big * 0.35); this.stage.ground.cracks(this.x - Math.sign(this.vx) * 0.5, 0, 1.0 * big, 10, 0.9); this.stage.city.crush(this.x, 0, 1.0, this.say); this.stage.city.damage(this.x, 0.5, 0.45 * big, this.say); if (!this.bounced && Math.abs(this.vy) > 3.4) { this.bounced = true; this.vy = 2.3; this.pup.y = 0.02; this.vx *= 0.55; } else { this.pup.y = 0; this.act('down', this.hp <= 0 ? 'ko' : 'down'); this.vy = 0; } } }
     else if (s === 'down') { this.vx *= Math.exp(-4 * dt); if (this.t > 0.55) { this.act('rise', 'rise'); this.inv = 1.1; } } else if (s === 'ko') this.vx *= Math.exp(-3.4 * dt); else if (s === 'rise') { this.vx = 0; if (this.t > 0.86) this.free(); }
-    else if (s === 'frozen') { this.vx = 0; if (this.t > this.stun) { this.A.shatter(this); this.say('shatter', 1, this.x); this.free(); this.inv = 0.4; } } else if (s === 'gone') { if (this.t > 0.42) { this.x = this.goTo; this.pup.face(Math.sign(foe.x - this.x) || 1); this.pup.yaw = this.pup.yawTo; this.pup.place(this.x, this.pup.dir); this.gone = false; this.inv = 0.25; this.say('vanish', 0.8, this.x); this.stage.fx.puff(this.x, 1.2, 0.4, 8, 0.6, '#b9a8d8', 0.8); this.free(); } }
+    else if (s === 'frozen') { this.vx = 0; if (this.t > this.stun) { this.A.shatter(this); this.say('shatter', 1, this.x); this.free(); this.inv = 0.4; } } else if (s === 'gone') { if (this.t > 0.42) { this.x = this.goTo; this.pup.face(Math.sign(foe.x - this.x) || 1); this.pup.yaw = this.pup.yawTo; this.pup.place(this.x, this.pup.dir); this.gone = false; this.inv = 0.45; this.say('vanish', 0.8, this.x); this.stage.fx.puff(this.x, 1.2, 0.4, 8, 0.6, '#b9a8d8', 0.8); this.free(); } }
     if (!['attack', 'frozen', 'gone'].includes(this.state)) this.x += this.vx * dt; this.walls(); this.pup.vx = this.state === 'attack' ? this.drift ?? 0 : ['frozen', 'gone'].includes(this.state) ? 0 : this.vx; if (this.state !== 'frozen') this.pup.tick(dt); this.feel();
   }
 

@@ -74,6 +74,12 @@ export class Puppet {
 
   face(dir) { if (dir === this.dir) return; this.dir = dir; this.yawTo = this.faceYaw(dir); }
 
+  // Turn everything at once, like a toy on a turntable: nothing swings, nothing steps.
+  spinBy(a) {
+    const c = Math.cos(a), s = Math.sin(a); const p = (v) => { const x = v.x - this.x, z = v.z; v.x = this.x + x * c + z * s; v.z = -x * s + z * c; }; const d = (v) => { const x = v.x, z = v.z; v.x = x * c + z * s; v.z = -x * s + z * c; };
+    this.yaw += a; this.yawTo += a; for (const l of this.legs) { p(l.p); p(l.from); p(l.to); l.yaw += a; l.yaw0 += a; l.yaw1 += a; } for (const n of this.necks) { p(n.pos); d(n.vel); } for (const m of this.arms) if (m.pos) { p(m.pos); d(m.vel); } const T = this.tail; for (let i = 0; i < T.p.length; i++) { p(T.p[i]); d(T.v[i]); } if (T.yaw !== undefined) T.yaw += a; this.syncGroup();
+  }
+
   syncGroup() { this.g.position.set(this.x, this.y, 0); this.g.rotation.set(0, this.yaw + this.s.turn.x * D, 0); this.g.scale.setScalar(this.scale); this.g.updateMatrixWorld(true); m2.copy(this.g.matrixWorld).invert(); this.inv = (this.inv ?? new THREE.Matrix4()).copy(m2); }
 
   toWorld(v) { return v.applyMatrix4(this.g.matrixWorld); }
