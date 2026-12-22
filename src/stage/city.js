@@ -25,6 +25,8 @@ const TINTS = [
 ];
 
 // Facades are drawn in the shader from real-world size, so floors and windows stay the same scale on every building.
+// What belongs to a whole building (size, tint, its own dice) goes over `flat`: blended across the wall it would come out
+// a hair different at every dot, and the dice turn a hair into another number, so windows would blink.
 function facade(u) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
   m.onBeforeCompile = (s) => {
@@ -32,7 +34,7 @@ function facade(u) {
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec3 iSize, iTint; attribute vec4 iInfo; varying vec3 vB, vN0, vT, vSz; varying vec4 vI;'
+        '#include <common>\nattribute vec3 iSize, iTint; attribute vec4 iInfo; varying vec3 vB, vN0; flat varying vec3 vT, vSz; flat varying vec4 vI;'
       )
       .replace(
         '#include <begin_vertex>',
@@ -42,7 +44,7 @@ function facade(u) {
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec3 vB, vN0, vT, vSz; varying vec4 vI; uniform float uNight; uniform vec3 uSkyA, uSkyB; vec3 gGlow; float gRough; float gMetal;
+      varying vec3 vB, vN0; flat varying vec3 vT, vSz; flat varying vec4 vI; uniform float uNight; uniform vec3 uSkyA, uSkyB; vec3 gGlow; float gRough; float gMetal;
       float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float box1(float v, float a, float b, float w) { return smoothstep(a - w, a + w, v) - smoothstep(b - w, b + w, v); }`
       )
@@ -58,7 +60,8 @@ function facade(u) {
         vec4 r = style < 0.5 ? vec4(0.17, 0.83, 0.24, 0.80) : style < 1.5 ? vec4(0.02, 0.98, 0.34, 0.86) : style < 2.5 ? vec4(0.24, 0.80, 0.06, 0.96) : style < 3.5 ? vec4(0.29, 0.71, 0.26, 0.74) : vec4(0.05, 0.95, 0.05, 0.95);
         float win = box1(f.x, r.x, r.y, w.x) * box1(f.y, r.z, r.w, w.y); win = mix(win, (r.y - r.x) * (r.w - r.z), far); float ground = step(v, fh * 1.4); float base = step(vI.w, 0.5) * ground; if (base > 0.5) { win = box1(fract(q.x * 0.5), 0.06, 0.94, w.x * 0.5) * box1(v / (fh * 1.4), 0.10, 0.72, 0.03); id = vec2(floor(q.x * 0.5), 90.0); }
         float rnd = h2(id + seed * 57.0), rnd2 = h2(id * 1.7 + seed * 31.0); float lit = step(1.0 - vI.z - base * 0.45, rnd); vec3 V = normalize(vViewPosition); float fr = pow(1.0 - abs(dot(normalize(vNormal), V)), 2.5); vec3 glass = mix(vec3(0.045, 0.058, 0.078), mix(uSkyB, uSkyA, clamp(f.y * 0.4 + rnd2 * 0.6, 0.0, 1.0)), 0.10 + 0.55 * fr + 0.07 * step(0.72, rnd2)); if (style > 3.5) glass = mix(glass, vT * 0.5, 0.30);
-        float stain = 0.86 + 0.14 * h2(vec2(floor(u * 60.0), seed)) - 0.16 * smoothstep(0.35, 0.0, v); c *= stain; if (style > 2.5 && style < 3.5) { vec2 bq = vec2(u * 40.0 + 0.5 * step(0.5, fract(v * 40.0)), v * 80.0); c *= mix(0.92 + 0.16 * h2(floor(bq)), 1.0, far); } c *= 1.0 - 0.22 * box1(f.y, 0.0, 0.10, w.y) * (1.0 - far); c = mix(c, glass, win); gRough = mix(0.86, 0.16, win); vec3 warm = mix(vec3(1.0, 0.72, 0.36), mix(vec3(0.85, 0.92, 1.0), vec3(1.0, 0.86, 0.6), rnd2), step(0.45, rnd2)); gGlow = warm * win * mix(lit, vI.z, far * 0.8) * uNight * (0.45 + 0.5 * rnd2); c = mix(c, vT * 0.62, far * 0.35);
+        float stain = 0.86 + 0.14 * h2(vec2(floor(u * 60.0), seed)) - 0.16 * smoothstep(0.35, 0.0, v); c *= stain; if (style > 2.5 && style < 3.5) { vec2 bq = vec2(u * 40.0 + 0.5 * step(0.5, fract(v * 40.0)), v * 80.0); c *= mix(0.92 + 0.16 * h2(floor(bq)), 1.0, far); } c *= 1.0 - 0.22 * box1(f.y, 0.0, 0.10, w.y) * (1.0 - far); c = mix(c, glass, win); gRough = mix(0.86, 0.16, win); vec3 warm = mix(vec3(1.0, 0.72, 0.36), mix(vec3(0.85, 0.92, 1.0), vec3(1.0, 0.86, 0.6), rnd2), step(0.45, rnd2)) * (0.45 + 0.5 * rnd2); gGlow = mix(warm * lit, vec3(0.68, 0.57, 0.41) * vI.z, far) * win * uNight; // too narrow to see one by one: the average of them all
+        c = mix(c, vT * 0.62, far * 0.35);
         c = mix(c, vec3(0.05, 0.045, 0.04), vI.w > 1.5 ? 0.0 : 0.0); }
       diffuseColor.rgb = c;`
       )

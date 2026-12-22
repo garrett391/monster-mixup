@@ -10,6 +10,7 @@ const jobs = [
   ['a monster can be sent in a link', ['test/gift.mjs']],
   ['picture quality adapts to the device', ['test/quality.mjs']],
   ['the title does not flicker', ['test/flicker.mjs']],
+  ['the lights of the city do not flicker', ['test/windows.mjs']],
   ['a whole match works on a phone', ['test/after.mjs', 'phone']],
   ['two players can share a screen', ['test/two.mjs']],
   ['two devices see the same fight', ['test/twin.mjs']],
