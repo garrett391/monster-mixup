@@ -1,6 +1,7 @@
 // The monster builder. Every tab wears a picture of the part you picked, so the row of tabs is the monster.
 import { PARTS, ORDER, TABS, PRESETS, stats, title, randomMonster, tidy } from '../fight/catalog.js';
 import { save } from '../core/save.js';
+import { pack, linkTo, canSend, send } from '../net/gift.js';
 import { el, pic, ICON, fit } from './dom.js';
 
 const STATS = [
@@ -17,7 +18,7 @@ const LEVELS = [
 const PLACES = ['sunset', 'night', 'day'];
 
 export class Builder {
-  // o: room (showroom), sound, onback, onready, onarena
+  // o: room (showroom), sound, onback, onready, onarena, onfull
   constructor(root, o) {
     Object.assign(this, o);
     this.root = root;
@@ -165,13 +166,18 @@ export class Builder {
     this.grid.scrollTop = 0;
   }
 
-  cell(picture, label, on, fn, more) {
+  cell(picture, label, on, fn, ...more) {
     return el(
       'div',
       { class: 'cell' },
       el('button', { class: 'card', 'aria-pressed': String(on), onclick: fn }, picture, el('span', { text: label })),
-      more
+      ...more
     );
+  }
+
+  // Only this one is picked.
+  light(card) {
+    for (const b of this.grid.querySelectorAll('.card')) b.setAttribute('aria-pressed', String(b === card));
   }
 
   drawGrid() {
@@ -179,17 +185,16 @@ export class Builder {
     grid.replaceChildren();
     grid.dataset.tab = tab;
     if (tab === 'mons') {
-      for (const m of save.mine()) {
+      const add = (m, art, ...more) =>
+        grid.append(this.cell(art, m.called || title(m), false, (e) => (this.light(e.currentTarget), this.take(m)), ...more));
+      const mine = save.mine();
+      for (const m of mine) {
         const art = el('span', { class: 'pic mine', style: m.pic ? `background-image:url(${m.pic});background-size:cover` : '' });
-        const bin = el('button', {
-          class: 'bin',
-          'aria-label': 'Forget this monster',
-          html: ICON.trash,
-          onclick: () => (this.sound.back(), save.drop(m.id), this.drawGrid()),
-        });
-        grid.append(this.cell(art, m.called || title(m), false, () => this.take(m), bin));
+        add(m, art, ...this.corners(m));
       }
-      PRESETS.forEach((p, i) => grid.append(this.cell(pic('preset', String(i)), title(p), false, () => this.take(p))));
+      PRESETS.forEach((p, i) => add(p, pic('preset', String(i))));
+      const now = [...mine, ...PRESETS].findIndex((m) => pack(m) === pack(r));
+      this.light(grid.children[now]?.firstChild);
       return;
     }
     if (tab === 'stars') {
@@ -229,12 +234,28 @@ export class Builder {
       grid.append(this.cell(pic(tab, k), p.name, String(r[tab]) === k, () => this.choose(tab, k)));
   }
 
+  // Send it or forget it. Only the favorite that is picked shows these, so the shelf stays tidy.
+  corners(m) {
+    const name = m.called || title(m);
+    const share = async (e) => {
+      const label = e.currentTarget.parentNode.querySelector('.card span:last-child');
+      this.sound.play('click');
+      if (!(await send(`Can your monster beat ${name}?`, linkTo(pack(m))))) return;
+      label.textContent = 'LINK COPIED!';
+      setTimeout(() => (label.textContent = name), 1800);
+    };
+    const forget = () => (this.sound.back(), save.drop(m.id), this.drawGrid());
+    return [
+      canSend() &&
+        el('button', { class: 'corner send', 'aria-label': `Send ${name} to a friend`, html: ICON.send, onclick: share }),
+      el('button', { class: 'corner bin', 'aria-label': 'Forget this monster', html: ICON.trash, onclick: forget }),
+    ];
+  }
+
   choose(part, k) {
     this.sound.play('pick');
     this.r[part] = part === 'heads' ? Number(k) : k;
-    for (const b of this.grid.querySelectorAll('.card')) b.setAttribute('aria-pressed', 'false');
-    const i = Object.keys(PARTS[part]).indexOf(k);
-    this.grid.children[i].firstChild.setAttribute('aria-pressed', 'true');
+    this.light(this.grid.children[Object.keys(PARTS[part]).indexOf(k)].firstChild);
     const t = this.tabs.querySelector(`[data-k="${part}"] .pic`);
     t.replaceWith(pic(part, k));
     this.refresh();
@@ -264,10 +285,12 @@ export class Builder {
 
   keep() {
     this.sound.play('go');
-    save.keep({ ...this.r, called: this.r.called }, this.portrait?.());
+    if (!save.keep(this.r, this.portrait?.())) return this.onfull();
     this.keepBtn.classList.add('kept');
     setTimeout(() => this.keepBtn.classList.remove('kept'), 900);
-    if (this.tab === 'mons') this.drawGrid();
+    if (this.tab !== 'mons') return;
+    this.drawGrid();
+    this.grid.scrollTop = 0; // where the new one is
   }
 
   refresh() {

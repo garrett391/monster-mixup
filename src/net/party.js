@@ -2,8 +2,8 @@
 // monster 0 and in charge of what happens next; the other one asks.
 import { Link, clean, LONG } from './link.js';
 import { Lead, Follow } from './twin.js';
+import { guest, linkTo, canSend, send } from './gift.js';
 import { el } from '../ui/dom.js';
-import { tidy } from '../fight/catalog.js';
 
 const WHY = {
   nobody: ['NOBODY THERE', 'No game is waiting with that code. Check the letters, and keep the other device on its code screen.'],
@@ -14,11 +14,7 @@ const WHY = {
   gone: ['LOST YOUR FRIEND', 'The connection to the other device stopped.'],
 };
 
-// Never trust what comes down the wire: only known parts, a short name, a real picture.
-const recipe = (r) => {
-  const called = typeof r?.called === 'string' ? r.called.trim().slice(0, 22) : '';
-  return { ...tidy(r), called: called || undefined };
-};
+// Never trust a picture that comes down the wire either.
 const photo = (p) => (/^data:image\/jpeg;base64,[\w+/=]+$/.test(p) ? p : '');
 
 export class Party {
@@ -92,27 +88,16 @@ export class Party {
 
   showCode(code) {
     const { card, big } = this.o;
-    const link = `${location.origin}${location.pathname}#${code}`;
-    const send = big(
+    const share = big(
       'SEND A LINK',
-      async () => {
-        try {
-          if (navigator.share) await navigator.share({ title: 'Monster Mix-Up', text: 'Fight my monster!', url: link });
-          else {
-            await navigator.clipboard.writeText(link);
-            send.textContent = 'LINK COPIED!';
-          }
-        } catch {
-          /* closed the share menu, or not allowed: the code still works */
-        }
-      },
+      async () => (await send('Fight my monster!', linkTo(code))) && (share.textContent = 'LINK COPIED!'),
       'two'
     );
     card(
       el('h2', { text: 'YOUR CODE' }),
       el('div', { class: 'code', 'aria-label': [...code].join(' ') }, ...[...code].map((c) => el('b', { text: c }))),
       el('p', { text: 'On the other device tap 2 PLAYERS, then TYPE A CODE, and put in these letters.' }),
-      el('div', { class: 'acts' }, navigator.share || navigator.clipboard ? send : null, this.stop())
+      el('div', { class: 'acts' }, canSend() && share, this.stop())
     );
   }
 
@@ -262,7 +247,7 @@ export class Party {
     if (m.ticks || 'press' in m || m.skip) this.twin?.hear(m);
     else if (m.ready) {
       const i = 1 - this.me;
-      state.picks[i] = recipe(m.ready);
+      state.picks[i] = guest(m.ready);
       state.pics[i] = photo(m.pic);
       this.theirs = true;
       if (!this.both() && !this.mine) o.note('YOUR FRIEND IS READY!');

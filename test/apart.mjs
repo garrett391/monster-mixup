@@ -161,10 +161,7 @@ async function leave() {
 
   // ---- by link ----
   const next = await code(A);
-  await B.evaluate((c) => {
-    location.hash = c;
-    location.reload();
-  }, next);
+  await B.evaluate((c) => void (location.hash = c), next); // the game notices by itself
   await both(building);
   check('a link goes straight to the game', (await B.evaluate(() => location.hash)) === '');
   // the page is closed without a goodbye

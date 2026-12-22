@@ -1,6 +1,6 @@
 // Tap every choice in the builder once, give out stars, rename, save, reload, fight with it, forget it.
 import { play } from './serve.mjs';
-const { page, log, close } = await play({ w: 390, h: 720, touch: true });
+const { page, log, close } = await play({ w: 390, h: 720, touch: true, fresh: process.argv[2] !== 'keep' });
 const awake = () => page.waitForFunction(() => window.game && !document.querySelector('#veil').classList.contains('on'));
 const settle = () => page.waitForFunction(() => window.game.room.f && !window.game.room.busy && !window.game.room.want);
 let bad = 0;

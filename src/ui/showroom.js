@@ -227,16 +227,35 @@ export class Showroom {
   }
 
   // Fit the whole animal, tail to snout, under the name at the top.
-  // o.left: how far to push the monster to the right, as a share of the picture; o.y: height of the eye line.
+  // o.left: how far to push the monster to the right, as a share of the picture; o.y: height of the eye line;
+  // o.all: on a screen too narrow for it, take a wider lens as well.
   frame(dt, o = {}) {
     const { stage, f } = this;
     const asp = stage.cam.aspect;
     const x = f ? f.x * 0.5 : 0;
     const big = f && (f.wings || f.voice.n > 2 || f.recipe.body === 'beast') ? 1.06 : 1;
     const act = f && (f.cast || f.state === 'air');
-    const d = Math.min(16, Math.max(o.near ?? 7.7, 5.1 / (0.5735 * asp)) * big * (act ? 1.1 : 1));
+    const far = Math.max(o.near ?? 7.7, 5.1 / (0.5735 * asp)) * big;
+    const d = Math.min(16, far * (act ? 1.1 : 1));
+    this.lens(o.all ? Math.min(1, 16 / far) : 1);
     const shove = (o.left ?? 0) * 0.5735 * d * asp;
     stage.track({ x, y: 0 }, { x, y: 0 }, dt, { x: x - 0.42 + (f?.cast ? 0.8 : 0) - shove, y: o.y ?? 1.86, d, yaw: 0, speed: 3 });
+  }
+
+  // For a photograph with all of the monster in the middle square, whatever the screen shows: move over, take a wider lens.
+  whole(yes) {
+    const { cam, view } = this.stage;
+    if (yes) this.was = [view.x, cam.zoom];
+    view.x = yes ? (this.f?.x ?? 0) - 0.35 : this.was[0];
+    this.lens(yes ? (0.5735 * view.d * Math.min(1, cam.aspect)) / 5.8 : this.was[1]);
+    this.stage.aim();
+  }
+
+  lens(zoom) {
+    const { cam } = this.stage;
+    if (cam.zoom === zoom) return;
+    cam.zoom = zoom;
+    cam.updateProjectionMatrix();
   }
 
   flush() {

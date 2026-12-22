@@ -79,6 +79,7 @@ export const ICON = {
     `<path fill="currentColor" d="M5 18h8L25 7v34L13 30H5z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="m32 18 12 12M44 18 32 30"/>`
   ),
   heart: svg(`<path fill="currentColor" d="M24 43C10 33 4 26 4 17A10 10 0 0 1 24 12a10 10 0 0 1 20 5c0 9-6 16-20 26z"/>`),
+  send: svg(`<path fill="currentColor" d="M45 3 2 20l15 7zM45 3 21 31l7 14z"/>`),
   pause: svg(
     `<rect x="11" y="8" width="9" height="32" rx="3" fill="currentColor"/><rect x="28" y="8" width="9" height="32" rx="3" fill="currentColor"/>`
   ),

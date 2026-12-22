@@ -302,9 +302,10 @@ export function randomMonster() {
   for (let i = 0; i < 3; i++) r.stars[pick(KEYS)]++;
   return r;
 }
+// Whatever comes in, a monster that can be built comes out.
 export function tidy(r) {
   const o = M({});
-  for (const k of ORDER) if (r && PARTS[k][r[k]]) o[k] = k === 'heads' ? Number(r[k]) : r[k];
+  for (const k of ORDER) if (r && Object.hasOwn(PARTS[k], r[k])) o[k] = k === 'heads' ? Number(r[k]) : r[k];
   if (r?.stars) {
     let left = 3;
     for (const n of KEYS) {

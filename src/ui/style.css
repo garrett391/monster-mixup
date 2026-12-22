@@ -122,6 +122,9 @@ svg {
   content: '';
   position: absolute;
   inset: 0;
+}
+#title::before,
+#sheet.gift {
   background: linear-gradient(#140b26d9, #140b2600 34%, #140b2600 58%, #140b26e6);
 }
 .logo {
@@ -246,7 +249,8 @@ svg {
   font-size: calc(var(--u) * 16);
 }
 
-[data-shape='wide'] #title::before {
+[data-shape='wide'] #title::before,
+[data-shape='wide'] #sheet.gift {
   background: linear-gradient(90deg, #140b26e6 12%, #140b2600 62%);
 }
 [data-shape='wide'] .logo,
@@ -517,17 +521,28 @@ svg {
 .card[aria-pressed='true'] .pic {
   background-color: #7a4fd0;
 }
-.bin {
+/* what you can do with a favorite, once it is picked */
+.corner {
+  display: none;
   position: absolute;
-  top: calc(var(--u) * -4);
-  right: calc(var(--u) * -4);
-  width: calc(var(--u) * 28);
-  height: calc(var(--u) * 28);
-  padding: calc(var(--u) * 8);
+  top: calc(var(--u) * -8);
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+  padding: calc(var(--u) * 9);
   border-radius: 50%;
-  background: #c22f45;
   color: #fff;
   box-shadow: 0 0 0 2px var(--ink);
+}
+.card[aria-pressed='true'] ~ .corner {
+  display: block;
+}
+.send {
+  left: calc(var(--u) * -8);
+  background: #2f8fe8;
+}
+.bin {
+  right: calc(var(--u) * -8);
+  background: #c22f45;
 }
 .heart.kept {
   background: #ff5a7a;
@@ -1382,6 +1397,19 @@ svg {
   background: linear-gradient(#140b2600 40%, #140b26e6);
   place-items: end center;
 }
+/* a monster that came in a link stands between its name and the buttons */
+.gift .paper {
+  height: 100%;
+  padding-top: calc(env(safe-area-inset-top) + var(--u) * 14);
+  align-content: space-between;
+}
+[data-shape='wide'] #sheet.gift {
+  place-items: center start;
+  padding-left: calc(env(safe-area-inset-left) + 6%);
+}
+[data-shape='wide'] .gift .paper {
+  height: auto;
+}
 .paper {
   display: grid;
   gap: calc(var(--u) * 15);
@@ -1398,6 +1426,7 @@ svg {
     0 calc(var(--u) * 6) 0 var(--ink),
     0 0 calc(var(--u) * 14) var(--ink);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .paper:not(.read) p {
   text-align: center;

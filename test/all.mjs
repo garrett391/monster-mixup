@@ -7,6 +7,7 @@ const jobs = [
   ['every sound exists and starts on time', ['test/sounds.mjs']],
   ['no phone mixes files of two releases', ['test/fresh.mjs']],
   ['every choice in the builder works', ['test/builder.mjs']],
+  ['a monster can be sent in a link', ['test/gift.mjs']],
   ['picture quality adapts to the device', ['test/quality.mjs']],
   ['the title does not flicker', ['test/flicker.mjs']],
   ['a whole match works on a phone', ['test/after.mjs', 'phone']],

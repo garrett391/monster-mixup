@@ -9,7 +9,7 @@ import { Sound, CREDITS } from './core/audio.js';
 import { Maker } from './core/maker.js';
 import { Input } from './core/input.js';
 import { Quality } from './core/quality.js';
-import { save } from './core/save.js';
+import { save, ROOM } from './core/save.js';
 import { Showroom } from './ui/showroom.js';
 import { Builder } from './ui/builder.js';
 import { Hud } from './ui/hud.js';
@@ -17,6 +17,7 @@ import { Pads } from './ui/pads.js';
 import { el, ICON, fit } from './ui/dom.js';
 import { Party } from './net/party.js';
 import { clean, LONG } from './net/link.js';
+import { unpack } from './net/gift.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -128,9 +129,11 @@ const builder = new Builder($('#build'), {
   onback: () => (state.step === 0 ? home() : build(0)),
   onready: (r) => ready(r),
   onarena: (k) => stage.setTime(k, seed),
+  onfull: () => full(),
 });
 // A photograph of the monster on show: small and square for the shelf, or the whole picture for the versus screen.
 function snap(square, wide = 720) {
+  if (square) room.whole(true);
   room.flush();
   draw();
   const c = document.createElement('canvas');
@@ -139,6 +142,7 @@ function snap(square, wide = 720) {
   c.width = square ? 132 : Math.min(wide, w);
   c.height = square ? 132 : Math.round((c.width * h) / w);
   c.getContext('2d').drawImage(canvas, s ? (w - s) / 2 : 0, s ? (h - s) / 2 : 0, s || w, s || h, 0, 0, c.width, c.height);
+  if (square) room.whole(false);
   return c.toDataURL('image/jpeg', 0.8);
 }
 builder.portrait = () => snap(true);
@@ -169,6 +173,13 @@ const uncard = () => {
   sheet.replaceChildren();
 };
 const big = (text, fn, cls = '') => el('button', { class: `big ${cls}`, text, onclick: () => (sound.play('go'), fn()) });
+// The shelf is full. Nothing is thrown out to make room.
+const full = (then = uncard) =>
+  card(
+    el('h2', { text: 'NO ROOM LEFT' }),
+    el('p', { text: `You have ${ROOM} favorites. Pick one you can spare and tap its ✕.` }),
+    el('div', { class: 'acts' }, big('OK', then))
+  );
 
 // ---- two devices ----
 const party = new Party({
@@ -208,6 +219,31 @@ function title() {
   room.open();
   room.show(state.picks[0], 'quiet');
   sound.music('menu');
+}
+
+// Somebody sent this monster in a link. The address stays until they choose: a chat app may have opened the page in a
+// little window of its own, and only the address travels along to the real browser.
+function meet(r) {
+  const done = (fn) => () => (history.replaceState(null, '', location.pathname), fn());
+  const duel = done(() => {
+    state.picks[1] = r;
+    start(1);
+  });
+  const keep = big(
+    'KEEP IT',
+    () => {
+      if (!save.keep(r, snap(true))) return full(() => meet(r));
+      keep.textContent = 'KEPT!';
+      keep.disabled = true;
+    },
+    'two'
+  );
+  mode('gift');
+  card(
+    el('h2', { text: `MEET ${label(r)}` }),
+    el('div', { class: 'acts' }, big('FIGHT IT!', duel), keep, big('HOME', done(title), 'plain'))
+  );
+  sheet.classList.add('gift');
 }
 
 function start(players) {
@@ -531,8 +567,10 @@ new ResizeObserver(size).observe(view);
 
 // Where the show-off camera stands on each screen.
 function look() {
-  if (state.mode !== 'title') return {};
-  return app.dataset.shape === 'wide' ? { y: 1.7, left: 0.21 } : { y: 1.5 };
+  const gift = state.mode === 'gift';
+  if (state.mode !== 'title' && !gift) return {};
+  if (app.dataset.shape !== 'wide') return gift ? { y: 1.5, left: -0.03, all: true } : { y: 1.5 };
+  return { y: 1.7, left: 0.21, near: Math.max(7.7, 14.5 / stage.cam.aspect) }; // beside the buttons, head still on the screen
 }
 
 // ---- the clock ----
@@ -574,12 +612,22 @@ function frame(now) {
   if (!state.paused) quality.sample(dt);
 }
 
+// The code of a friend's game in the address, if there is one.
+const invited = () => {
+  const code = clean(location.hash.slice(1));
+  return code.length === LONG && code === location.hash.slice(1).toUpperCase() ? code : '';
+};
+// a link opened in a page that is already running
+addEventListener('hashchange', () => (invited() || unpack(location.hash)) && location.reload());
+
 async function boot() {
+  const gift = unpack(location.hash);
   shape();
   sound.mute(save.get('mute'));
   sound.load().then(() => sound.mute(save.get('mute')));
   stage.setTime(save.get('arena'), seed);
-  room.show(state.picks[0], 'quiet');
+  room.show(gift ?? state.picks[0], 'quiet');
+  if (gift) meet(gift);
   for (let i = 0; i < 400 && !room.f; i++) await wait(50);
   room.tick(STEP);
   room.frame(9);
@@ -592,9 +640,10 @@ async function boot() {
   await wait(120);
   cover(false);
   sound.music('menu');
+  if (gift) room.demo('mons');
   // opened from a friend's link: straight to their game
-  const code = clean(location.hash.slice(1));
-  if (code.length === LONG && code === location.hash.slice(1).toUpperCase()) {
+  const code = invited();
+  if (code) {
     history.replaceState(null, '', location.pathname);
     party.join(code);
   }

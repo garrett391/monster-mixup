@@ -17,6 +17,16 @@ npm start
 
 Then open the address it prints. A phone or tablet on the same wifi can open the second one.
 
+## Sending a monster
+
+Tap the heart to keep a monster. Tap it on the shelf and the blue button sends it to somebody as a link. The link opens the
+game with that monster on screen, to fight or to keep. There is room for 40 favorites.
+
+- The whole monster is in the link: its name, stars and parts. Nothing is kept online, and nobody needs an account.
+- Old links keep working as long as the short names of the parts in `src/fight/catalog.js` stay the same. A new kind of
+  part goes at the end of `LINE` in `src/net/gift.js`.
+- Favorites belong to one browser. On an iPhone, a game opened from a home screen icon has its own.
+
 ## Two devices
 
 Tap **2 PLAYERS** on both. One taps **GET A CODE** and gets four letters, the other taps **TYPE A CODE** and enters them
@@ -56,7 +66,7 @@ With one player, or on two devices, both sets of keys work.
 | `src/stage`    | The city, sky, dust, fire and camera                                                      |
 | `src/ui`       | Title, builder, health bars, touch buttons                                                |
 | `src/core`     | Sound, controls, saving, keeping it smooth                                                |
-| `src/net`      | Two devices: finding each other, and keeping one fight the same on both                   |
+| `src/net`      | Links that carry a monster. Two devices: finding each other, one fight the same on both   |
 | `audio`        | The recipe for every sound: which recordings, how slowed down, how layered                |
 | `test`         | Checks that play the game by themselves                                                   |
 
