@@ -4,7 +4,7 @@ import { MonsterMesh } from '../creature/monster.js';
 import { Puppet } from '../anim/puppet.js';
 import { movesFor } from '../anim/moves.js';
 import { HEADS } from '../gen/heads.js';
-import { stats, title, POWER_COLOR } from './catalog.js';
+import { stats, title, POWER_COLOR, BORROW } from './catalog.js';
 import { Cast } from './powers.js';
 
 const BODY = {
@@ -47,9 +47,11 @@ export class Fighter {
     this.fuel = 4.8 + q.p * 1.75;
     this.weight = 0.85 + q.t * 0.05;
     this.wings = this.pup.rig.wings.length > 0;
+    const from = BORROW[recipe.head];
     this.voice = {
-      pitch: { drake: 0.92, brute: 0.84, beast: 1.0, serpent: 0.96 }[recipe.body],
+      pitch: { drake: 0.92, brute: 0.84, beast: 1.0, serpent: 0.96 }[recipe.body] * (from?.pitch ?? 1),
       kind: recipe.head,
+      from,
       n: Number(recipe.heads),
     };
     const d = this.mesh.dials;

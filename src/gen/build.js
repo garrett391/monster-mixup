@@ -27,7 +27,18 @@ const CROWD = {
   ],
 };
 const HEAD_SIZE = { drake: 1.22, brute: 1.16, beast: 1.2, serpent: 1.22 };
-const HEAD_FIT = { shark: 1.28, kraken: 1.1, bull: 1.08, eagle: 1.08, wolf: 1.08, lion: 1.04, serpent: 1.06, dragon: 1 };
+const HEAD_FIT = {
+  shark: 1.28,
+  kraken: 1.1,
+  bull: 1.08,
+  eagle: 1.08,
+  wolf: 1.08,
+  lion: 1.04,
+  serpent: 1.06,
+  dragon: 1,
+  unicorn: 1.1,
+  fangs: 1.16,
+};
 
 class Ctx {
   constructor(recipe) {

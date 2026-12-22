@@ -35,7 +35,7 @@ export class Geo {
 
   // A tube along a path that swells and tapers. radius(u) and flat(u) give its half-widths.
   //   up: which way its broad side faces; wide, thin: squash; w: bone shares (one, or a function of u);
-  //   ridges: rings of growth, like a real horn; tint, glow, sway pass through to the material.
+  //   ridges: rings of growth, like a real horn; spiral: the ridges wind round it instead; tint, glow, sway pass through to the material.
   sweep(path, radius, o = {}) {
     const S = o.segs ?? 7,
       R = o.sides ?? 7;
@@ -65,15 +65,23 @@ export class Geo {
         r1 = radius(Math.max(0, u - 0.02));
       const L = len(sub(P[S], P[0])) || 1;
       const slope = (r1 - r2) / (0.04 * L);
-      if (o.ridges) r *= 1 + o.ridges * Math.sin(u * (o.rings ?? 9) * 6.283) * (1 - u * 0.7);
+      if (o.ridges && !o.spiral) r *= 1 + o.ridges * Math.sin(u * (o.rings ?? 9) * 6.283) * (1 - u * 0.7);
       const w = typeof o.w === 'function' ? o.w(u, P[i]) : o.w;
       const sway = (o.sway ?? 0) * u * u;
       for (let j = 0; j < R; j++) {
         const a = (j / R) * 6.2832 + (o.turn ?? 0);
         const c = Math.cos(a),
           s = Math.sin(a);
-        const off = add(mul(U, c * r * thin), mul(V, s * r * wide));
-        let n = norm(add(add(mul(U, c / thin), mul(V, s / wide)), mul(t, clamp(slope, -2, 2))));
+        let q = r,
+          n = add(add(mul(U, c / thin), mul(V, s / wide)), mul(t, clamp(slope, -2, 2)));
+        if (o.spiral) {
+          const f = u * o.rings * 6.2832 + a * o.spiral;
+          q *= 1 + o.ridges * Math.sin(f);
+          const g = o.ridges * Math.cos(f);
+          n = sub(sub(n, mul(t, (g * r * o.rings * 6.2832) / L)), mul(sub(mul(V, c), mul(U, s)), g * o.spiral));
+        }
+        const off = add(mul(U, c * q * thin), mul(V, s * q * wide));
+        n = norm(n);
         if (o.soft) n = norm(add(mul(n, 1 - o.softK), mul(o.soft, o.softK)));
         this.vert(add(P[i], off), n, w, [u, tint, glow, 0], [sway, u, j / R, seed]);
       }

@@ -11,6 +11,10 @@ const tries = [
   { body: 'drake', head: 'shark', arms: 'pincers', tail: 'club', back: 'shell' },
   { body: 'brute', head: 'wolf', heads: 2, tail: 'stinger', back: 'crystals' },
   { head: 'eagle', heads: 5, back: 'plates' },
+  { body: 'beast', head: 'unicorn', back: 'featherwings', skin: 'fur' },
+  { body: 'brute', head: 'fangs', tail: 'club', arms: 'fists', skin: 'earthlava' },
+  { head: 'unicorn', heads: 5 },
+  { head: 'fangs', heads: 3 },
 ];
 for (const t of tries) {
   const r = { ...base, ...t };

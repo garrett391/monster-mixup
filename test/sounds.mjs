@@ -2,7 +2,8 @@
 // and that the game never asks for one that is not there.
 import { play } from './serve.mjs';
 import fs from 'node:fs';
-const { page, log, close } = await play({ touch: false, w: 640, h: 400 });
+import { PARTS, BORROW } from '../src/fight/catalog.js';
+const { page, log, close } = await play({ touch: false, w: 640, h: 400, fresh: process.argv[2] !== 'keep' });
 await page.waitForFunction(() => window.game?.sound.sfx, null, { timeout: 60000 });
 const table = JSON.parse(fs.readFileSync('src/core/sounds.json', 'utf8'));
 const r = await page.evaluate((at) => {
@@ -56,6 +57,9 @@ for (const m of src.matchAll(/\? '([a-z_]+)' : '([a-z_]+)'/g))
 for (const k of ['fire', 'ice', 'beam', 'lightning', 'venom', 'quake', 'bite', 'slash', 'zapped', 'tail', 'punch']) names.add(k);
 for (const h of ['dragon', 'serpent', 'lion', 'wolf', 'shark', 'bull', 'eagle', 'kraken'])
   for (const w of ['roar', 'attack', 'hurt']) names.add(`${h}_${w}`);
+for (const v of Object.values(BORROW)) for (const w of ['roar', 'attack', 'hurt']) names.add(`${v[w]}_${w}`);
+for (const h of Object.keys(PARTS.head))
+  if (!BORROW[h] && !Object.keys(table.at).some((k) => k.startsWith(`${h}_roar`))) names.add(`${h}_roar`); // a head with no voice
 for (const k of ['thud', 'snarl', 'roar']) names.delete(k); // these two are cues that turn into stomp and voice
 const missing = await page.evaluate((n) => n.filter((k) => !window.game.sound.find(k)), [...names]);
 const unused = Object.keys(table.at)

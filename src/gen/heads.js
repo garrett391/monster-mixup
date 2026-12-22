@@ -1,4 +1,4 @@
-// Eight heads. Each is sculpted at its own fine grain around the joint where the neck ends, looking along +x.
+// Ten heads. Each is sculpted at its own fine grain around the joint where the neck ends, looking along +x.
 // Units: a head is roughly 0.8 long before scaling.
 import { add, sub, mul, mix, norm, len, lerp, curve, clamp, rng, smooth } from './vec.js';
 import { Flesh, Solid } from './sdf.js';
@@ -942,6 +942,210 @@ const HEADS = {
           (u) => 0.045 * H.s * Math.pow(1 - u, 0.7) + 0.001,
           { w: rigid(H.jaw), segs: 7, sides: 9 }
         );
+      });
+    },
+  },
+
+  unicorn: {
+    muzzle: [0.62, -0.1, 0],
+    hinge: [0.12, -0.09, 0],
+    open: 28,
+    reach: 0.72,
+    voice: 'unicorn',
+    build(H) {
+      H.ball([0.09, 0.08, 0], [0.19, 0.165, 0.14]);
+      H.limb([0.16, 0.07, 0], [0.54, -0.075, 0], 0.135, 0.088, { up: [0, 0, 1], su: 0.86, sv: 1.08, k: 0.06 });
+      H.ball([0.6, -0.095, 0], [0.08, 0.082, 0.086], { k: 0.04, dark: 0.9 });
+      H.ball([-0.06, 0.0, 0], [0.14, 0.19, 0.13], { k: 0.09 });
+      H.ball([0.235, 0.17, 0], [0.07, 0.04, 0.055], { k: 0.04 });
+      H.both((z) => {
+        H.ball([0.64, -0.06, 0.052 * z], [0.04, 0.038, 0.028], { k: 0.018, dark: 0.9 });
+        H.ball([0.665, -0.052, 0.066 * z], [0.024, 0.019, 0.016], { k: 0.01, cut: true });
+        H.limb([0.08, 0.17, 0.1 * z], [0.35, 0.082, 0.086 * z], 0.046, 0.03, { k: 0.018, dark: 0.7 });
+        H.ball([0.11, -0.05, 0.082 * z], [0.165, 0.155, 0.062], { k: 0.04 });
+        H.limb([0.28, 0.0, 0.098 * z], [0.5, -0.07, 0.066 * z], 0.028, 0.02, { k: 0.025 });
+        H.limb([0.0, 0.19, 0.085 * z], [0.01, 0.4, 0.12 * z], 0.062, 0.012, {
+          up: [0.9, 0.1, 0.45 * z],
+          su: 0.45,
+          sv: 1.0,
+          bulge: 0.012,
+          k: 0.03,
+        });
+        H.limb([0.035, 0.225, 0.1 * z], [0.03, 0.36, 0.126 * z], 0.04, 0.008, {
+          up: [0.9, 0.1, 0.45 * z],
+          su: 0.5,
+          sv: 0.95,
+          k: 0.012,
+          cut: true,
+        });
+      });
+      H.eye([0.275, 0.072, 0.098], 0.038, { pupil: 0, dir: [0.55, 0.02, 0.84] });
+      H.jlimb([0.14, -0.165, 0], [0.52, -0.182, 0], 0.085, 0.06, { up: [0, 0, 1], su: 1.05, sv: 0.98, vent: [0, -1, 0], s0: 0 });
+      H.jball([0.56, -0.185, 0], [0.058, 0.05, 0.064], { k: 0.04, dark: 0.8 });
+      H.both((z) => H.jlimb([0.11, -0.135, 0.07 * z], [0.52, -0.17, 0.038 * z], 0.052, 0.036, { k: 0.04 }));
+      // comes after the jaw, so that it is cut open too
+      H.mouth({ x: 0.31, y: -0.13, amp: 0.014, freq: 9, phase: 1.2, reach: 0.4 });
+      // no gentle pony: a full set of fangs
+      H.teeth({
+        n: 15,
+        front: 0.645,
+        back: 0.36,
+        w: 0.074,
+        taper: 0.8,
+        long: 0.085,
+        r: 0.017,
+        shape: (a, k) => (a > 0.2 && a < 0.42 ? 1.35 : 0.5 + (k % 2) * 0.16),
+      });
+      H.teeth({
+        n: 13,
+        front: 0.6,
+        back: 0.36,
+        w: 0.062,
+        taper: 0.8,
+        long: 0.075,
+        r: 0.015,
+        low: true,
+        shape: (a, k) => (a > 0.16 && a < 0.38 ? 1.3 : 0.5 + (k % 2) * 0.16),
+      });
+      H.tongue({ long: 0.34, w: 0.042 });
+      H.horn(
+        [
+          [0.2, 0.16, 0],
+          [0.36, 0.37, 0],
+          [0.54, 0.6, 0],
+          [0.72, 0.84, 0],
+        ],
+        0.078,
+        { segs: 54, sides: 16, ridges: 0.13, rings: 7, spiral: 1, pow: 0.85, tint: 1, glow: 0.4 }
+      );
+      H.after(() => {
+        // the mane: a tall crest that falls to both sides, and a forelock blown back past the horn
+        const C = H.C,
+          p = H.p,
+          s = H.s;
+        const ax = [p([0.12, 0.08, 0]), p([-0.03, 0.03, 0]), ...C.neckPath(H.i)];
+        coat(C, C.soft, ax, {
+          seed: 31 + H.i,
+          rings: 17,
+          per: 40,
+          from: 0.6 * s,
+          wide: 0.032 * s,
+          thick: 0.4,
+          sag: 0.55,
+          lift: 1.15,
+          sway: 0.2,
+          segs: 6,
+          sides: 4,
+          peak: 0.3,
+          root: 0.7,
+          long: (u, c, R) => (0.27 + 0.13 * Math.sin(u * 3) + 0.1 * R()) * s,
+          lean: (u, c, sa) => [-0.75, 0.0, 0.5 * sa],
+          tint: (u, c, R) => clamp(0.1 + u * 0.75 + (R() - 0.5) * 0.7, 0, 1),
+          skip: (u, a, c) => c < 0.8,
+        });
+        for (let k = 0; k < 13; k++) {
+          const z = (k / 12 - 0.5) * 2,
+            r = H.R();
+          C.soft.leaf(
+            [
+              p([0.15, 0.2, 0.045 * z]),
+              p([0.02 - r * 0.05, 0.34 + 0.04 * r, 0.09 * z]),
+              p([-0.2 - r * 0.14, 0.33 + 0.08 * r, 0.17 * z]),
+            ],
+            0.026 * s,
+            { w: rigid(H.head), up: [0.3, 1, 0], thick: 0.4, sway: 0.12, tint: 0.25 + 0.75 * r, seed: r, sides: 4 }
+          );
+        }
+      });
+    },
+  },
+
+  fangs: {
+    muzzle: [0.54, -0.08, 0],
+    hinge: [0.08, -0.09, 0],
+    open: 34,
+    reach: 0.6,
+    voice: 'fangs',
+    build(H) {
+      H.ball([0.1, 0.09, 0], [0.225, 0.18, 0.205]);
+      H.limb([0.18, 0.05, 0], [0.47, -0.005, 0], 0.155, 0.118, { up: [0, 0, 1], su: 1.18, sv: 0.86, k: 0.06 });
+      H.ball([0.55, 0.035, 0], [0.055, 0.045, 0.09], { k: 0.035 });
+      H.ball([-0.07, 0.0, 0], [0.17, 0.2, 0.19], { k: 0.09 });
+      H.limb([0.31, 0.155, -0.1], [0.31, 0.155, 0.1], 0.05, 0.05, { k: 0.05 });
+      H.both((z) => {
+        H.ball([0.59, 0.035, 0.045 * z], [0.026, 0.02, 0.024], { k: 0.012, cut: true });
+        H.limb([0.36, 0.125, 0.07 * z], [0.12, 0.215, 0.185 * z], 0.056, 0.05, { k: 0.03 });
+        H.ball([0.13, -0.04, 0.17 * z], [0.15, 0.125, 0.075], { k: 0.05 });
+        H.ball([0.46, -0.02, 0.115 * z], [0.095, 0.072, 0.066], { k: 0.025 });
+        H.limb([0.03, 0.08, 0.2 * z], [-0.12, 0.14, 0.33 * z], 0.06, 0.012, { up: [0.5, 1, 0], su: 0.5, sv: 1.1, k: 0.03 });
+      });
+      H.eye([0.315, 0.078, 0.128], 0.036, { pupil: 1, dir: [0.74, 0.0, 0.67] });
+      H.jlimb([0.1, -0.15, 0], [0.46, -0.15, 0], 0.105, 0.088, { up: [0, 0, 1], su: 1.35, sv: 0.95, vent: [0.2, -1, 0], s0: 0 });
+      H.jball([0.52, -0.155, 0], [0.06, 0.062, 0.1], { k: 0.05 });
+      H.both((z) => H.jlimb([0.06, -0.125, 0.14 * z], [0.47, -0.135, 0.085 * z], 0.068, 0.05, { k: 0.04 }));
+      // comes after the jaw, so that it is cut open too
+      H.mouth({ x: 0.15, y: -0.075, amp: 0.012, freq: 7, phase: 0.5, reach: 0.46 });
+      H.teeth({
+        n: 13,
+        front: 0.575,
+        back: 0.24,
+        w: 0.12,
+        taper: 0.9,
+        long: 0.075,
+        r: 0.02,
+        shape: (a, k) => 0.6 + (k % 2) * 0.3,
+      });
+      H.teeth({
+        n: 13,
+        front: 0.545,
+        back: 0.24,
+        w: 0.108,
+        taper: 0.9,
+        long: 0.065,
+        r: 0.018,
+        low: true,
+        shape: (a, k) => 0.6 + (k % 2) * 0.3,
+      });
+      H.tongue({ long: 0.36, w: 0.06 });
+      H.after(() => {
+        const up = rigid(H.head),
+          low = rigid(H.jaw);
+        const o = { segs: 14, sides: 10, pow: 0.62, sink: 0.9 };
+        for (const z of [-1, 1]) {
+          // the giant fangs: two sabres down, two tusks up
+          H.C.teeth.spike(H.p([0.47, -0.035, 0.122 * z]), H.d([0.3, -1, 0.12 * z]), 0.43 * H.s, 0.055 * H.s, {
+            ...o,
+            w: up,
+            bend: H.d([-0.36, 0, 0]),
+          });
+          H.C.teeth.spike(H.p([0.52, -0.14, 0.07 * z]), H.d([0.75, 1, 0.55 * z]), 0.24 * H.s, 0.044 * H.s, {
+            ...o,
+            w: low,
+            bend: H.d([-0.3, 0.25, -0.1 * z]),
+          });
+          // a crown of rock
+          for (let k = 0; k < 3; k++)
+            H.C.hard.spike(
+              H.p([0.16 - k * 0.11, 0.22 - k * 0.01, (0.15 + k * 0.03) * z]),
+              H.d([-0.45 - k * 0.25, 1, 0.35 * z]),
+              (0.2 + 0.05 * (k === 1)) * H.s,
+              0.05 * H.s,
+              { w: up, segs: 5, sides: 5, pow: 0.9 }
+            );
+        }
+        for (let k = 0; k < 3; k++)
+          H.C.hard.spike(
+            H.p([0.22 - k * 0.13, 0.235 + k * 0.005, 0]),
+            H.d([-0.35 - k * 0.2, 1, 0]),
+            (0.13 + k * 0.05) * H.s,
+            0.042 * H.s,
+            {
+              w: up,
+              segs: 5,
+              sides: 5,
+              pow: 0.9,
+            }
+          );
       });
     },
   },

@@ -462,7 +462,7 @@ const bite = (o = {}) =>
     ],
     {
       stagger: 0.1,
-      hits: [{ t0: 0.27, t1: 0.4, part: 'head', reach: 1, dmg: 10, push: 2.6, stun: 0.4, bite: true }],
+      hits: [{ t0: 0.27, t1: 0.4, part: 'head', reach: 1, dmg: 10, push: 2.6, stun: 0.4, bite: true, ...o.hit }],
       cues: [
         { t: 0.05, s: 'snarl' },
         { t: 0.2, s: 'whoosh' },
@@ -524,6 +524,26 @@ const HEADS = {
         { t: 0.4, s: 'whoosh_big' },
       ],
       push: [{ t: 0.24, v: 6.0, d: 0.26 }],
+    }
+  ),
+  fangs: bite({ far: 0.86, open: 52, hit: { reach: 1.12, dmg: 13.5, push: 4, stun: 0.5, heavy: true } }), // giant fangs, giant bite
+  // rears up, drops the horn level and drives it home
+  unicorn: build(
+    0.86,
+    [
+      K(0, 4.0, 0.82, { hx: -0.4, hy: 0.42, hp: 22, jaw: 26, lean: 14, px: -0.18, py: 0.02 }),
+      K(0.24, 12, 0.62, { hx: 0.64, hy: -0.06, hp: -42, jaw: 4, lean: -28, px: 0.44, py: -0.14 }),
+      K(0.42, 9, 0.62, { hx: 0.5, hy: 0.3, hp: 10, jaw: 30, lean: -6, px: 0.4, py: -0.02 }),
+      rest(0.58, 2.8),
+    ],
+    {
+      stagger: 0.09,
+      hits: [{ t0: 0.28, t1: 0.42, part: 'head', reach: 1.15, dmg: 10, push: 3.2, stun: 0.42, lift: 3.4 }],
+      cues: [
+        { t: 0.04, s: 'snarl' },
+        { t: 0.21, s: 'whoosh' },
+      ],
+      push: [{ t: 0.18, v: 4.6, d: 0.2 }],
     }
   ),
   kraken: build(

@@ -54,6 +54,8 @@ const LOOK = {
     bull: ['ember', 'fur'],
     eagle: ['sun', 'fur'],
     kraken: ['tide', 'slime'],
+    unicorn: ['sparkle', 'fur'],
+    fangs: ['moss', 'stone'],
   },
   arms: { claws: 'ember', fists: 'moss', pincers: 'ember', saws: 'venom', tentacles: 'tide' },
   tail: { whip: 'moss', club: 'ember', stinger: 'night', snake: 'venom', fluke: 'tide' },
@@ -68,7 +70,7 @@ const LOOK = {
     crystals: 'tide',
   },
   body: { drake: 'moss', brute: 'ember', beast: 'sun', serpent: 'venom' },
-  skin: { scales: 'moss', fur: 'sun', stone: 'ash', lava: 'ember', slime: 'tide' },
+  skin: { scales: 'moss', fur: 'sun', stone: 'ash', lava: 'ember', earthlava: 'ember', slime: 'tide' },
 };
 
 const jobs = [];
@@ -80,7 +82,8 @@ for (const a of Object.keys(PARTS.arms))
   jobs.push(['arms', a, { arms: a, color: LOOK.arms[a], skin: a === 'tentacles' ? 'slime' : 'scales' }]);
 for (const t of Object.keys(PARTS.tail)) jobs.push(['tail', t, { tail: t, color: LOOK.tail[t] }]);
 for (const b of Object.keys(PARTS.back)) jobs.push(['back', b, { back: b, color: LOOK.back[b] }]);
-for (const s of Object.keys(PARTS.skin)) jobs.push(['skin', s, { skin: s, color: LOOK.skin[s], body: 'drake' }]);
+for (const s of Object.keys(PARTS.skin))
+  jobs.push(['skin', s, { skin: s, color: LOOK.skin[s], body: s === 'earthlava' ? 'brute' : 'drake' }]);
 for (const c of Object.keys(PALETTES)) jobs.push(['color', c, { color: c }]);
 PRESETS.forEach((p, i) => jobs.push(['preset', String(i), p]));
 
@@ -221,6 +224,12 @@ function shoot([kind, name, o]) {
     pad = 0.4;
     yaw = -8;
     pitch = 8;
+    if (name === 'earthlava') {
+      // the chest, where the two halves meet
+      pts = [J(R.spine[3]).add(new THREE.Vector3(0.2, -0.72, 0))];
+      pad = 0.5;
+      yaw = 72;
+    }
   }
   aim(pts, pad, yaw, pitch);
   r.render(scene, cam);
@@ -228,7 +237,9 @@ function shoot([kind, name, o]) {
   return canvas;
 }
 
-window.make = () => {
+// only: one picture by name, such as 'skin:lava', to try it out.
+window.make = (only) => {
+  if (only) return { url: shoot(jobs.find((j) => `${j[0]}:${j[1]}` === only)).toDataURL('image/webp', 0.9) };
   const rows = Math.ceil(jobs.length / COLS);
   const out = document.createElement('canvas');
   out.width = COLS * SIZE;

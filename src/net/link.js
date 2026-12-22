@@ -6,7 +6,7 @@ import { Peer } from 'peerjs';
 const LETTERS = 'BCDFGHJKMNPQRSTVWXZ';
 export const LONG = 4;
 // Change the number whenever an older copy of the game could no longer follow the messages of this one.
-const PREFIX = 'monster-mixup-v1-';
+const PREFIX = 'monster-mixup-v2-';
 const QUIET = 9; // this many seconds without a word and the other one is gone
 const AWAY = 120; // unless they said they were only looking at something else
 const PATIENCE = 20; // seconds to get through once the other device has been found

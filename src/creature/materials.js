@@ -97,18 +97,23 @@ export function skinMaterial(dials, own) {
         vSx = normalMatrix * vec3(1.0, 0.0, 0.0); vSy = normalMatrix * vec3(0.0, 1.0, 0.0);
       #endif`,
     fragHead: `
-      varying vec4 vMask; varying vec3 vRest, vRestN, vSx, vSy, vBlot; uniform sampler2D uSkin; uniform vec4 uSurf; uniform vec4 uSurf2; uniform vec3 cBack, cSide, cBelly, cAccent, cMark; uniform vec2 uPattern; uniform float uSheen, uLava, uJelly;
-      vec4 gTex; float gPlate; float gH;
+      varying vec4 vMask; varying vec3 vRest, vRestN, vSx, vSy, vBlot; uniform sampler2D uSkin; uniform vec4 uSurf; uniform vec4 uSurf2; uniform vec3 cBack, cSide, cBelly, cAccent, cMark; uniform vec2 uPattern; uniform float uSheen, uLava, uJelly, uHalf;
+      vec4 gTex; float gPlate; float gH; float gHot, gSeam;
       vec3 triW() { vec3 w = pow(abs(normalize(vRestN)), vec3(5.0)); return w / (w.x + w.y + w.z); }
       vec4 tri(float s) { vec3 w = triW(); return texture2D(uSkin, vRest.yx * s) * w.z + texture2D(uSkin, vRest.zx * s) * w.y + texture2D(uSkin, vRest.zy * s) * w.x; }`,
     frag: {
       color_fragment: `
         gTex = tri(uSurf.x); float blot = vBlot.x * 0.6 + vBlot.y * 0.4; vec3 rn = normalize(vRestN); float along = vInfo.x, core = vInfo.z;
-        float up = clamp(rn.y * 0.5 + 0.5 + (blot - 0.5) * 0.75, 0.0, 1.0); vec3 c = mix(cSide, cBack, smoothstep(0.40, 0.86, up)); c *= 0.82 + 0.36 * vBlot.y;
+        float up = clamp(rn.y * 0.5 + 0.5 + (blot - 0.5) * 0.75, 0.0, 1.0);
+        // half earth, half lava: a jagged, slanting split, so both halves show from either side
+        gHot = 1.0; gSeam = 0.0; vec3 kBack = cBack, kSide = cSide, kBelly = cBelly;
+        if (uHalf > 0.5) { float d = vRest.z * 0.6 + 1.24 - vRest.y + (vBlot.y - 0.5) * 0.55 + (vBlot.z - 0.5) * 0.3 + (gTex.z - 0.5) * 0.12; gHot = smoothstep(-0.015, 0.015, d); gSeam = 1.0 - smoothstep(0.0, 0.05, abs(d));
+          kBack = mix(cBack, vec3(0.0103, 0.0056, 0.0052), gHot); kSide = mix(cSide, vec3(0.0252, 0.0123, 0.0091), gHot); kBelly = mix(cBelly, vec3(0.0685, 0.0252, 0.0130), gHot); }
+        vec3 c = mix(kSide, kBack, smoothstep(0.40, 0.86, up)); c *= 0.82 + 0.36 * vBlot.y;
         // stripes run round the body, spots scatter; both fade toward the belly
         float w = vRest.x * 1.1 + along * 1.2 * core + vRest.y * 0.25 + (vBlot.x - 0.5) * 1.1 + (vBlot.y - 0.5) * 0.35; float stripe = smoothstep(0.30, 0.52, sin(w * 8.5) * 0.5 + 0.5 - 0.42 * (1.0 - up)); float spot = smoothstep(0.60, 0.68, vBlot.z * 0.75 + vBlot.y * 0.25);
         c = mix(c, cMark, clamp(stripe * uPattern.x + spot * uPattern.y, 0.0, 1.0) * smoothstep(0.22, 0.55, up) * (1.0 - vMask.x) * (1.0 - clamp(vMask.y, 0.0, 1.0)));
-        float belly = clamp(vMask.x, 0.0, 1.0); c = mix(c, cBelly * (0.86 + 0.24 * blot), belly * 0.94);
+        float belly = clamp(vMask.x, 0.0, 1.0); c = mix(c, kBelly * (0.86 + 0.24 * blot), belly * 0.94);
         // belly plates: broad bands that overlap toward the tail
         float band = fract(along * uSurf2.x); gPlate = belly * uSurf2.y * core; float lip = smoothstep(0.0, 0.10, band) * (1.0 - smoothstep(0.90, 1.0, band) * 0.6); c *= mix(1.0, 0.52 + 0.48 * lip, gPlate);
         c = mix(c, cAccent, clamp(vMask.y, 0.0, 1.0) * 0.88); c *= 1.0 - clamp(vMask.z, 0.0, 1.6) * 0.58;
@@ -123,7 +128,7 @@ export function skinMaterial(dials, own) {
           vec3 X = normalize(vSx), Y = normalize(vSy - X * dot(vSy, X)); vec3 nn = normalize(mat3(X, Y, cross(X, Y)) * r); normal = gl_FrontFacing ? nn : -nn; }`,
       aomap_fragment: `{ float ao = clamp(vInfo.y, 0.0, 1.0); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directSpecular *= smoothstep(0.1, 0.6, ao); }`,
       emissivemap_fragment: `
-        { float crack = 1.0 - smoothstep(0.10, 0.42, gTex.z); float halo = 1.0 - smoothstep(0.10, 0.80, gTex.z); totalEmissiveRadiance += uLava * (vec3(1.0, 0.30, 0.03) * crack * 1.25 + vec3(0.75, 0.05, 0.0) * halo * halo * 0.55) * (1.0 + 0.45 * sin(uTime * 2.0 + vRest.x * 4.0)) * (0.35 + 0.65 * vInfo.y);
+        { float crack = 1.0 - smoothstep(0.10, 0.42, gTex.z); float halo = 1.0 - smoothstep(0.10, 0.80, gTex.z); totalEmissiveRadiance += uLava * gHot * (vec3(1.0, 0.30, 0.03) * crack * 1.25 + vec3(0.75, 0.05, 0.0) * halo * halo * 0.55) * (1.0 + 0.45 * sin(uTime * 2.0 + vRest.x * 4.0)) * (0.35 + 0.65 * vInfo.y); totalEmissiveRadiance += vec3(1.0, 0.22, 0.01) * gSeam * gSeam * 1.0;
           // the throat and chest light up as a power builds
           float th = smoothstep(2.6, 0.2, vInfo.x) * vInfo.z; float wave = 0.65 + 0.35 * sin(vInfo.x * 9.0 + uTime * 16.0); totalEmissiveRadiance += uPower * uCharge * th * (0.25 + 1.3 * vMask.x) * wave * (0.5 + 0.8 * (1.0 - gTex.z)); totalEmissiveRadiance += uPower * uCharge * vMask.w * 1.4; }`,
     },
@@ -232,7 +237,11 @@ export function paint(own, dials, recipe) {
   set('uSkin', skinTexture(S.tex));
   set('uSurf', new THREE.Vector4(S.size, S.bump, S.crease, S.vary));
   const plates =
-    recipe.skin === 'scales' || recipe.skin === 'stone' || recipe.skin === 'lava' ? 0.95 : recipe.skin === 'slime' ? 0.35 : 0;
+    recipe.skin === 'scales' || recipe.skin === 'stone' || recipe.skin === 'lava' || S.half
+      ? 0.95
+      : recipe.skin === 'slime'
+        ? 0.35
+        : 0;
   set('uSurf2', new THREE.Vector4(8.2, plates, S.rough, 0));
   for (const [k, v] of [
     ['cBack', P.back],
@@ -252,7 +261,13 @@ export function paint(own, dials, recipe) {
     set('cSide', col('#2c1d18'));
     set('cBelly', col('#4a2c1e'));
   }
-  set('uPattern', new THREE.Vector2(P.pattern[0], P.pattern[1]));
+  if (S.half) {
+    set('cBack', col('#5c8f2e')); // grass on top, soil below
+    set('cSide', col('#8a5a30'));
+    set('cBelly', col('#b98f5c'));
+  }
+  set('uPattern', S.half ? new THREE.Vector2(0, 0) : new THREE.Vector2(P.pattern[0], P.pattern[1]));
+  set('uHalf', S.half ?? 0);
   set('uSheen', S.sheen ?? 0);
   set('uLava', S.glow ?? 0);
   set('uJelly', S.jelly ?? 0);

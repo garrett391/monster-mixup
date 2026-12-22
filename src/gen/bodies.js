@@ -420,7 +420,7 @@ const beast = {
           [-0.95, 0.42, 0.29],
           [-0.79, 0.075, 0.3],
         ],
-        { foot: 'paw', thick: 1.18 }
+        { foot: C.recipe.head === 'unicorn' ? 'hoof' : 'paw', thick: 1.18 }
       );
     for (const s of [-1, 1])
       leg(

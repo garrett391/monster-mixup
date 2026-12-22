@@ -193,7 +193,7 @@ export class Sound {
     const list = [];
     for (let i = 0; i < heads; i++) {
       const rate = v.pitch * [1, 1.13, 0.9][i] * (0.96 + Math.random() * 0.08);
-      const q = this.play(`${v.kind}_${what}`, (vol * [1, 0.62, 0.55][i]) / (1 + (heads - 1) * 0.16), x, {
+      const q = this.play(`${v.from?.[what] ?? v.kind}_${what}`, (vol * [1, 0.62, 0.55][i]) / (1 + (heads - 1) * 0.16), x, {
         rate,
         delay: i * (what === 'roar' ? 0.16 : 0.05),
         free: true,

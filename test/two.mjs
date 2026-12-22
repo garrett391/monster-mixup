@@ -1,7 +1,7 @@
 // Two players on one touch screen: do both sets of buttons fit, and do they drive the right monster?
 import { play } from './serve.mjs';
 for (const [name, S] of Object.entries({ tablet: { w: 1024, h: 768 }, side: { w: 844, h: 390 }, phone: { w: 390, h: 720 } })) {
-  const { page, log, close } = await play({ ...S, touch: true, fresh: name === 'tablet' });
+  const { page, log, close } = await play({ ...S, touch: true, fresh: name === 'tablet' && process.argv[2] !== 'keep' });
   await page.waitForFunction(() => !document.querySelector('#veil').classList.contains('on'));
   await page.click('#two');
   await page.click('.big:has-text("THIS SCREEN")');
