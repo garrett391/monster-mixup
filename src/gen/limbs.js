@@ -79,7 +79,7 @@ export function buildTail(C, kind, B) {
   let r0 = B.tailR; if ((kind === 'club' || kind === 'stinger' || kind === 'snake') && r0 < 0.18) r0 = 0.18; const tip = kind === 'snake' ? 0.085 : kind === 'club' ? 0.085 : kind === 'fluke' ? 0.05 : 0.018;
   const r = (u) => (r0 - tip) * Math.pow(1 - u, kind === 'snake' ? 1.25 : B.ground ? 0.85 : 1.1) + tip; const b = []; for (let i = 0; i < N; i++) b.push(C.bone('tail' + i, i ? b[i - 1] : hips, P[i])); const s0 = B.ground ? 3.3 : 2.9;
   for (let i = 0; i < N; i++) {
-    const o = { up: [0, 0, 1], prev: i ? b[i - 1] : hips, bone: b[i], next: i < N - 1 ? b[i + 1] : -1, k: i ? 0.012 : 0.12, tau: i ? 0.05 : 0.09, jr: 0.5, s0: s0 + i * seg, s1: s0 + (i + 1) * seg, vent: [0, -1, 0], part: i > N - 4 ? 3 : 0 };
+    const o = { up: [0, 0, 1], prev: i ? b[i - 1] : hips, bone: b[i], next: i < N - 1 ? b[i + 1] : -1, k: i ? 0.012 : 0.12, tau: i ? 0.07 : 0.17, jr: 0.5, s0: s0 + i * seg, s1: s0 + (i + 1) * seg, vent: [0, -1, 0], part: i > N - 4 ? 3 : 0 };
     if (kind === 'stinger') { const q = r(i / N) * 0.86; F.limb(P[i], P[i + 1], q * 0.8, r((i + 1) / N) * 0.7, { ...o, k: 0.03 }); F.ball(mix(P[i], P[i + 1], 0.52), [seg * 0.56, q * 1.06, q * 1.1], { dir: sub(P[i + 1], P[i]), bone: b[i], k: i ? 0.018 : 0.08, tau: 0.03, part: o.part, accent: 0.85, s0: o.s0, s1: o.s1 }); }
     else F.limb(P[i], P[i + 1], r(i / N), r((i + 1) / N), o);
   }

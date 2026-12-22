@@ -121,7 +121,7 @@ const HEADS = {
         coat(C, C.soft, ax, { seed: 3 + H.i, rings: 13, per: 27, from: 0.62 * s, wide: 0.036 * s, thick: 0.42, sag: 0.5, lift: 0.72, sway: 0.16, segs: 5, sides: 4, peak: 0.25, root: 0.8,
           long: (u, c) => (0.23 + 0.16 * Math.sin(Math.min(1, u * 1.3) * 3.1) + (c < 0 ? 0.13 * -c : 0.02)) * s, lean: (u, c) => [-0.75 + u * 0.1, -0.35 - (c < 0 ? 0.4 : 0), 0], tint: (u, c, R) => clamp(0.25 + u * 0.7 + (R() - 0.5) * 0.5, 0, 1),
           skip: (u, a, c) => (u < 0.10 && c < -0.45) || (u < 0.16 && c > 0.25) });
-        for (let k = 0; k < 7; k++) { const a = (k / 6 - 0.5) * 1.6; C.soft.leaf([p([0.47, -0.165, 0.045 * Math.sin(a)]), p([0.47 + 0.02 * Math.cos(a), -0.23, 0.07 * Math.sin(a)]), p([0.42, -0.31 - 0.03 * Math.cos(a), 0.06 * Math.sin(a)])], 0.024 * s, { w: rigid(H.jaw), sway: 0.05, tint: 0.55, seed: k / 7, thick: 0.5 }); }
+for (let k = 0; k < 16; k++) { const a = (k / 15 - 0.5) * 2.4, r = H.R(); C.soft.leaf([p([0.44 - r * 0.10, -0.165, 0.05 * Math.sin(a)]), p([0.43 - r * 0.12, -0.205, 0.07 * Math.sin(a)]), p([0.38 - r * 0.12, -0.24 - 0.03 * r, 0.065 * Math.sin(a)])], 0.020 * s, { w: rigid(H.jaw), sway: 0.05, tint: 0.4 + r * 0.4, seed: r, thick: 0.5, soft: [0.3, -0.8, 0], softK: 0.6, sides: 4 }); }
       });
     },
   },

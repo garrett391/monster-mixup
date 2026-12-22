@@ -139,7 +139,7 @@ export class Solid {
     for (const q of L) { if (q.cut) continue; const e = dist(q, x, y, z); D.push(e); if (e < best) best = e; }
     const w = new Map(); let i = 0;
     for (const q of L) {
-      if (q.cut) continue; const e = D[i++] - best; if (e > q.tau * 7) continue; const g = Math.exp(-e / q.tau);
+      if (q.cut) continue; const e = D[i++] - best; if (e > q.tau * 6) continue; const g = Math.exp(-e / q.tau);
       let a = 0, c = 0;
       if (q.t === LIMB && (q.prev >= 0 || q.next >= 0)) {
         const t = clamp(((x - q.ax) * q.dx + (y - q.ay) * q.dy + (z - q.az) * q.dz) * q.il2, 0, 1);
