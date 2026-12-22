@@ -109,7 +109,7 @@ const M = (o) => ({
   stars: { s: 1, f: 1, t: 1, p: 0 },
   ...o,
 });
-// Ready-made monsters. The first is his.
+// Ready-made monsters. The first is the one on the title screen.
 export const PRESETS = [
   M({
     head: 'serpent',

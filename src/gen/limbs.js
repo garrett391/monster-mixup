@@ -159,7 +159,7 @@ const ARMS = {
     });
   },
 
-  // Long arms with a saw edge underneath, the way he drew them.
+  // Long arms with a saw edge underneath.
   saws(C, side, S, s) {
     const A = twoBone(C, side, S, s, { kind: 'saws', thick: 0.98, upper: 0.5, fore: 0.6, hand: 0.12 });
     fingers(C, A, side, { n: 3, long: 0.8, r: 0.028, claw: 0.13 });
@@ -558,7 +558,7 @@ const BACKS = {
   featherwings(C, B) {
     wings(C, B, true);
   },
-  // Eight waving spikes round the neck, from the drawing.
+  // Waving spikes round the neck.
   collar(C, B) {
     const F = C.F,
       c = C.rig.spine[3];

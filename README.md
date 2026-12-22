@@ -3,6 +3,10 @@
 An arcade fighting game about giant monsters made of mixed-up parts. Pick a head, how many, a body, arms, tail, back,
 skin, color, power and secret, then fight through a city that breaks. One player against the computer, or two together.
 
+**Play it here: https://garrett391.github.io/monster-mixup/**
+
+Every change pushed to `main` updates that page by itself, usually within a couple of minutes.
+
 ## Play it on your own computer
 
 ```
