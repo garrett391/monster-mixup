@@ -6,6 +6,9 @@ const LOOPS = new Set(['fire', 'ice', 'beam']);
 const groups = {};
 for (const name of Object.keys(table.at)) (groups[name.replace(/\d+$/, '')] ??= []).push(name);
 
+// The address of a sound file, ending in the stamp build.mjs gave it (the test pages have none).
+const stamped = (f) => (typeof STAMPS === 'undefined' ? f : `${f}?v=${STAMPS[f]}`);
+
 export const CREDITS = table.credits;
 
 export class Sound {
@@ -60,7 +63,7 @@ export class Sound {
       this.band = c.createGain();
       this.band.gain.value = 1;
       this.band.connect(this.master);
-      const raw = await (await fetch(`${base}sfx.mp3`)).arrayBuffer();
+      const raw = await (await fetch(base + stamped('sfx.mp3'))).arrayBuffer();
       const buf = await this.decode(raw);
       const x = buf.getChannelData(0);
       let at = 0;
@@ -229,7 +232,7 @@ export class Sound {
     if (!t) {
       t = this.tracks[name] = { busy: true };
       try {
-        t.buf = await this.decode(await (await fetch(`${this.base}${name}.mp3`)).arrayBuffer());
+        t.buf = await this.decode(await (await fetch(this.base + stamped(`${name}.mp3`))).arrayBuffer());
       } catch {
         delete this.tracks[name];
         return;

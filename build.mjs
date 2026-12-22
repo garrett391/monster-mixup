@@ -2,6 +2,7 @@
 import esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const dev = process.argv.includes('--dev');
 // `import code from 'worker:./x.js'` gives the finished helper script as text, so it can start from inside the page.
@@ -23,7 +24,13 @@ export const worker = {
   },
 };
 
+// Phones keep files they have seen. So every address ends in a stamp made from the file's contents: a changed file gets
+// a new address and is fetched again, and pictures, sounds and script always belong to the same release.
+const ASSETS = ['parts.webp', 'sfx.mp3', 'fight.mp3', 'menu.mp3'];
+export const stamp = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10);
+
 export async function build() {
+  const stamps = Object.fromEntries(ASSETS.map((f) => [f, stamp(fs.readFileSync(`assets/${f}`))]));
   fs.rmSync('dist', { recursive: true, force: true });
   fs.mkdirSync('dist');
   await esbuild.build({
@@ -35,6 +42,7 @@ export async function build() {
     sourcemap: false,
     target: ['es2021', 'safari15.4'],
     plugins: [worker],
+    define: { STAMPS: JSON.stringify(stamps) },
     legalComments: 'none',
     logLevel: 'warning',
   });
@@ -53,9 +61,12 @@ export async function build() {
   });
   fs.writeFileSync(
     'dist/index.html',
-    fs.readFileSync('src/index.html', 'utf8').replace('/*STYLE*/', () => fonts + css.code.trim())
+    fs
+      .readFileSync('src/index.html', 'utf8')
+      .replace('/*STYLE*/', () => fonts + css.code.trim().replaceAll('parts.webp', `parts.webp?v=${stamps['parts.webp']}`))
+      .replace('"game.js"', `"game.js?v=${stamp(fs.readFileSync('dist/game.js'))}"`)
   );
-  for (const f of ['parts.webp', 'sfx.mp3', 'fight.mp3', 'menu.mp3']) fs.copyFileSync(`assets/${f}`, `dist/${f}`);
+  for (const f of ASSETS) fs.copyFileSync(`assets/${f}`, `dist/${f}`);
   return fs.readdirSync('dist').map((f) => `${f} ${Math.round(fs.statSync(`dist/${f}`).size / 1024)} KB`);
 }
 if (process.argv[1].endsWith('build.mjs')) console.log((await build()).join('\n'));
