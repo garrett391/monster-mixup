@@ -47,6 +47,7 @@ const jobs = [
     ],
     3,
   ],
+  ['win', [{ at: 0.2, play: 'win' }], 4],
 ];
 let bad = 0;
 for (const body of ['drake', 'brute', 'beast', 'serpent'])
@@ -60,10 +61,11 @@ for (const body of ['drake', 'brute', 'beast', 'serpent'])
       r.nan ||
       (r.slide > 0.02 && !(body === 'beast' && name === 'arms')) ||
       r.jump > (/arms|tail|fall|hit|bite/.test(name) ? 1.25 : 0.7) ||
-      r.sunk < -0.45;
+      r.sunk < -0.45 ||
+      (name === 'win' && r.tip > 30); // a winner stands on its feet, not on its knuckles
     if (flag) bad++;
     console.log(
-      `${flag ? '!!' : 'ok'} ${body.padEnd(8)} ${name.padEnd(11)} foot drift ${(r.slide * 1000).toFixed(1)} mm/tick  fastest joint ${r.jump.toFixed(2)} (${r.where})  lowest ${r.sunk.toFixed(2)} ${r.nan ? 'NaN' : ''}`
+      `${flag ? '!!' : 'ok'} ${body.padEnd(8)} ${name.padEnd(11)} foot drift ${(r.slide * 1000).toFixed(1)} mm/tick  fastest joint ${r.jump.toFixed(2)} (${r.where})  lowest ${r.sunk.toFixed(2)}  foot leans ${r.tip.toFixed(0)} ${r.nan ? 'NaN' : ''}`
     );
   }
 await browser.close();

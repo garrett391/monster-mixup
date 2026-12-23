@@ -5,6 +5,7 @@ import { buildMonster } from './gen/build.js';
 import { MonsterMesh } from './creature/monster.js';
 import { Puppet } from './anim/puppet.js';
 import { movesFor } from './anim/moves.js';
+import { clamp } from './anim/springs.js';
 const canvas = document.createElement('canvas');
 document.body.append(canvas);
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -144,7 +145,8 @@ window.probe = (o) => {
     jump = 0,
     where = '',
     nan = false,
-    sunk = 0;
+    sunk = 0,
+    tip = 0;
   const v = new THREE.Vector3();
   for (let i = 0; i < o.time * 60; i++) {
     const t = i / 60;
@@ -175,8 +177,11 @@ window.probe = (o) => {
     pup.y = py;
     pup.tick(1 / 60);
     for (const l of pup.legs) {
+      // how far a foot on the ground leans over: 90 is standing on the knuckles
+      const up = l.fore ? pup.s[l.side > 0 ? 'fr' : 'fl'].x : 0;
+      if (up < 0.1) tip = Math.max(tip, Math.acos(clamp(v.set(0, 1, 0).applyQuaternion(pup.Q[l.b2]).y, -1, 1)) / D);
       pup.joint(l.b3, v);
-      if (l.down && l.slide < 0.1 && !l.airborne) {
+      if (l.down && !l.held && l.slide < 0.1 && !l.airborne) {
         const q = last.get(l.i);
         if (q && q.down) slide = Math.max(slide, Math.hypot(v.x - q.x, v.z - q.z));
         last.set(l.i, { x: v.x, z: v.z, down: true });
@@ -198,7 +203,7 @@ window.probe = (o) => {
     }
   }
   pup.events.length = 0;
-  return { slide, jump, where, nan, sunk };
+  return { slide, jump, where, nan, sunk, tip };
 };
 window.ready = true;
 window.loaded = () => cur;

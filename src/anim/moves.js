@@ -930,8 +930,46 @@ const FALL = {
   },
 };
 
+// It also wins differently. Leaning back like the others pulls its shoulders out of reach of its front feet, which then
+// trip on the spot. So it rears up, paws the air while it roars, comes down with both and stands there, proud and steady.
+const REAR = {
+  time: 9e9,
+  hold: true,
+  rears: true,
+  keys: build(0, [
+    K(0, 3.4, 0.9, { py: -0.14, px: -0.06, prz: -3, lean: -4, hy: -0.06, jaw: 6 }),
+    K(0.26, 3.2, 0.8, {
+      prz: 31,
+      lean: 12,
+      px: -0.08,
+      py: -0.08,
+      fr: 1,
+      frx: 0.48,
+      fry: -0.5,
+      fl: 1,
+      flx: 0.28,
+      fly: -0.66,
+      hx: 0.02,
+      hy: 0.04,
+      hp: 22,
+      jaw: 50,
+      look: 0,
+      wing: 1.15,
+      tu: 34,
+      ...both({ x: 0.1, y: 0.35, z: 0.95, g: 0 }),
+    }),
+    K(0.72, 3.4, 0.8, { frx: 0.28, fry: -0.66, flx: 0.5, fly: -0.48 }),
+    K(1.06, 3.4, 0.8, { frx: 0.5, fry: -0.48, flx: 0.28, fly: -0.66 }),
+    K(1.4, 3.4, 0.8, { frx: 0.4, fry: -0.56, flx: 0.42, fly: -0.54, jaw: 34 }),
+    K(1.66, 5, 0.8, { prz: 0, lean: -4, px: 0.04, py: -0.12, fr: 0, fl: 0, hp: 8, hy: 0.04, jaw: 16, wing: 0.8 }),
+    K(2.1, 2.4, 0.9, { lean: 0, px: 0, py: -0.04, hy: 0.14, hp: 14, jaw: 12, tu: 10, ...both({ x: 0.3, y: -0.2, z: 0.6 }) }),
+  ]).keys,
+  cues: COMMON.win.cues,
+};
+
 export function movesFor(r) {
   const m = { ...COMMON };
+  if (r.body === 'beast') m.win = REAR;
   const paws = r.body === 'beast' && r.arms === 'claws';
   m.arm1 = (paws ? PAWS : ARMS[r.arms])[0];
   m.arm2 = (paws ? PAWS : ARMS[r.arms])[1];

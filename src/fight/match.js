@@ -240,7 +240,11 @@ export class Match {
         );
     }
     const tall = this.stage.cam.aspect < 1 ? 1.3 : 1;
-    this.frame(dt, { x: w.x + w.dir * 0.4, y: 2.0, d: 6.9 * tall, yaw: w.dir * 0.3, speed: 2.4 });
+    // one that rears up needs more sky; once it is down again the camera comes closer
+    const { rears } = w.moves.win;
+    const high = rears && (!this.cheer || w.pup.t < 1.7);
+    const [y, d, speed] = high ? [2.6, 9, 4.5] : rears ? [2.05, 7.9, 2] : [2.0, 6.9, 2.4];
+    this.frame(dt, { x: w.x + w.dir * 0.4, y, d: d * tall, yaw: w.dir * 0.3, speed });
     if (this.t > wait + 3.2 && this.cheer) this.after();
   }
 

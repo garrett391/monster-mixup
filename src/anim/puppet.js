@@ -231,6 +231,7 @@ export class Puppet {
         yaw: 0,
         yaw0: 0,
         yaw1: 0,
+        held: false,
         pair: rig.legs.length === 4 ? (l.side > 0 === l.fore ? 0 : 1) : i,
         slide: 0,
         heel: 0,
@@ -330,6 +331,7 @@ export class Puppet {
     for (const l of this.legs) {
       this.homeOf(l, l.p, 0);
       l.down = true;
+      l.held = false;
       l.t = 1;
       l.yaw = this.yaw;
     }
@@ -430,6 +432,7 @@ export class Puppet {
   play(move, o = {}) {
     if (this.act?.spin) this.unwind();
     this.act = move;
+    for (const l of this.legs) l.held = false;
     this.t = 0;
     this.key = -1;
     this.rate = o.rate ?? 1;
@@ -563,6 +566,23 @@ export class Puppet {
         }
         this.events.push({ kind: 'land', x: home.x, z: home.z });
       } // off its back: swing the leg under; out of the air: just land
+      if (this.act?.rears && l.fore) {
+        // paws in the air take no steps: their place on the ground waits right below, and they land on it together
+        const up = (l.side > 0 ? this.s.fr : this.s.fl).x;
+        if (up > 0.02) {
+          this.homeOf(l, l.p, 0);
+          l.down = l.held = true;
+          l.t = 1;
+          l.heel = 0;
+          l.yaw = this.yaw + this.s.turn.x * D;
+          continue;
+        }
+        if (l.held) {
+          l.held = false;
+          this.events.push({ kind: 'step', x: l.p.x, z: l.p.z, hard: 1, fore: true });
+          this.drop.v -= 0.5;
+        }
+      }
       if (!l.down) {
         l.t = Math.min(1, l.t + dt / l.T);
         const lead = this.homeOf(l, t1, l.T * (1 - l.t) + T * 0.55);
@@ -596,7 +616,7 @@ export class Puppet {
     if (air) return;
     // a leg pulled past its reach has to step now, partner or not
     for (const l of this.legs) {
-      if (!l.down || l.slide > 0.5) continue;
+      if (!l.down || l.held || l.slide > 0.5) continue;
       const hip = this.joint(l.b0, t2);
       const reach = (l.limb.l1 + l.limb.l2 + l.meta.length()) * this.scale;
       if (hip.distanceTo(l.p) > reach * 0.94 || Math.abs(hip.x - l.p.x) > reach * 0.72) {
@@ -608,7 +628,7 @@ export class Puppet {
     let best = null,
       far = 0;
     for (const l of this.legs) {
-      if (!l.down || l.slide > 0.5) continue;
+      if (!l.down || l.held || l.slide > 0.5) continue;
       if (busy[(l.pair + 1) % 2] > 0 || (!quad && busy[l.pair % 2] > 0)) continue;
       const q = this.homeOf(l, t1, sp > 0.05 ? T * 0.55 : 0);
       const e = Math.hypot(q.x - l.p.x, q.z - l.p.z) + Math.abs(l.yaw - this.yaw - this.s.turn.x * D) * 0.35;
