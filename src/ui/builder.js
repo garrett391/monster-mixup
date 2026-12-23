@@ -192,7 +192,7 @@ export class Builder {
         if (!cards.has(pack(m))) cards.set(pack(m), c.firstChild);
       };
       for (const m of save.mine()) {
-        const photo = () => el('span', { class: 'pic', style: `background-image:url(${m.pic});background-size:cover` });
+        const photo = () => el('span', { class: 'pic mine', style: `background-image:url(${m.pic});background-size:cover` });
         add(m, m.pic ? photo() : pic('head', m.head), ...this.corners(m));
       }
       if (canPaste())
