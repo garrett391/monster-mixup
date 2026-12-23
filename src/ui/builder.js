@@ -1,7 +1,7 @@
 // The monster builder. Every tab wears a picture of the part you picked, so the row of tabs is the monster.
 import { PARTS, ORDER, TABS, PRESETS, stats, title, randomMonster, tidy } from '../fight/catalog.js';
 import { save } from '../core/save.js';
-import { pack, linkTo, canSend, send } from '../net/gift.js';
+import { pack, linkTo, canSend, send, canPaste, paste } from '../net/gift.js';
 import { el, pic, ICON, fit } from './dom.js';
 
 const STATS = [
@@ -18,7 +18,7 @@ const LEVELS = [
 const PLACES = ['sunset', 'night', 'day'];
 
 export class Builder {
-  // o: room (showroom), sound, onback, onready, onarena, onfull
+  // o: room (showroom), sound, onback, onready, onarena, onfull, onnothing
   constructor(root, o) {
     Object.assign(this, o);
     this.root = root;
@@ -185,16 +185,26 @@ export class Builder {
     grid.replaceChildren();
     grid.dataset.tab = tab;
     if (tab === 'mons') {
-      const add = (m, art, ...more) =>
-        grid.append(this.cell(art, m.called || title(m), false, (e) => (this.light(e.currentTarget), this.take(m)), ...more));
-      const mine = save.mine();
-      for (const m of mine) {
-        const art = el('span', { class: 'pic mine', style: m.pic ? `background-image:url(${m.pic});background-size:cover` : '' });
-        add(m, art, ...this.corners(m));
+      const cards = new Map(); // the first one with these parts and this name is the one that lights up
+      const add = (m, art, ...more) => {
+        const c = this.cell(art, m.called || title(m), false, (e) => (this.light(e.currentTarget), this.take(m)), ...more);
+        grid.append(c);
+        if (!cards.has(pack(m))) cards.set(pack(m), c.firstChild);
+      };
+      for (const m of save.mine()) {
+        const photo = () => el('span', { class: 'pic', style: `background-image:url(${m.pic});background-size:cover` });
+        add(m, m.pic ? photo() : pic('head', m.head), ...this.corners(m));
       }
+      if (canPaste())
+        grid.append(
+          el(
+            'div',
+            { class: 'cell' },
+            el('button', { class: 'slot', onclick: () => this.bring() }, pic('', 'paste'), el('span', { text: 'Paste a link' }))
+          )
+        );
       PRESETS.forEach((p, i) => add(p, pic('preset', String(i))));
-      const now = [...mine, ...PRESETS].findIndex((m) => pack(m) === pack(r));
-      this.light(grid.children[now]?.firstChild);
+      this.light(cards.get(pack(r)));
       return;
     }
     if (tab === 'stars') {
@@ -252,6 +262,29 @@ export class Builder {
     ];
   }
 
+  // Somebody sent a link and it was copied: that monster goes on the shelf and on show.
+  async bring() {
+    this.sound.play('click');
+    const m = await paste();
+    if (m === undefined) return;
+    if (!m) return this.onnothing();
+    this.take(m);
+    const kept = save.keep(m);
+    this.shelf();
+    if (!kept) return this.onfull();
+    // its photo follows once it is there, unless they have moved on or thrown it out by then
+    if (!(await this.room.ready(m)) || pack(this.r) !== pack(m) || !save.find(m)) return;
+    save.keep(m, this.portrait?.());
+    this.shelf();
+  }
+
+  // Show the favorites again, from the top: that is where a new one is.
+  shelf() {
+    if (this.tab !== 'mons') return;
+    this.drawGrid();
+    this.grid.scrollTop = 0;
+  }
+
   choose(part, k) {
     this.sound.play('pick');
     this.r[part] = part === 'heads' ? Number(k) : k;
@@ -288,9 +321,7 @@ export class Builder {
     if (!save.keep(this.r, this.portrait?.())) return this.onfull();
     this.keepBtn.classList.add('kept');
     setTimeout(() => this.keepBtn.classList.remove('kept'), 900);
-    if (this.tab !== 'mons') return;
-    this.drawGrid();
-    this.grid.scrollTop = 0; // where the new one is
+    this.shelf();
   }
 
   refresh() {

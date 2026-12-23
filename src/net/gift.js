@@ -64,3 +64,31 @@ export async function send(text, url) {
     return false;
   }
 }
+
+// ---- bringing one in by hand ----
+// On an iPhone a game on the home screen has favorites of its own, but links open in the browser. So only there a copied
+// link can be pasted. Everywhere else the link itself does the job. (Only iPhones and iPads know `standalone`.)
+export const canPaste = () => navigator.standalone === true && !!navigator.clipboard?.read;
+
+// The first monster in a text, for example a whole message with a link in it. Or null.
+export function find(text) {
+  for (const [link] of text.matchAll(/#\S+/g)) {
+    const m = unpack(link);
+    if (m) return m;
+  }
+  return null;
+}
+
+// The phone asks first, with a little bubble. The answer is undefined when they tapped it away, null without a monster.
+export async function paste() {
+  try {
+    let text = '';
+    for (const item of await navigator.clipboard.read())
+      // a link can be copied as a link only: then it is not among the plain text
+      for (const type of ['text/plain', 'text/uri-list'])
+        if (item.types.includes(type)) text += ` ${await (await item.getType(type)).text()}`;
+    return find(text);
+  } catch (e) {
+    return e.name === 'NotAllowedError' ? undefined : null;
+  }
+}

@@ -8,6 +8,7 @@ const jobs = [
   ['no phone mixes files of two releases', ['test/fresh.mjs']],
   ['every choice in the builder works', ['test/builder.mjs']],
   ['a monster can be sent in a link', ['test/gift.mjs']],
+  ['a copied link works from the home screen', ['test/paste.mjs']],
   ['picture quality adapts to the device', ['test/quality.mjs']],
   ['the title does not flicker', ['test/flicker.mjs']],
   ['the lights of the city do not flicker', ['test/windows.mjs']],

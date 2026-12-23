@@ -80,6 +80,9 @@ export const ICON = {
   ),
   heart: svg(`<path fill="currentColor" d="M24 43C10 33 4 26 4 17A10 10 0 0 1 24 12a10 10 0 0 1 20 5c0 9-6 16-20 26z"/>`),
   send: svg(`<path fill="currentColor" d="M45 3 2 20l15 7zM45 3 21 31l7 14z"/>`),
+  paste: svg(
+    `<path fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" d="M16 9H9v34h30V9h-7"/><path fill="currentColor" d="M16 4h16v11H16zM21 20h6v8h6l-9 10-9-10h6z"/>`
+  ),
   pause: svg(
     `<rect x="11" y="8" width="9" height="32" rx="3" fill="currentColor"/><rect x="28" y="8" width="9" height="32" rx="3" fill="currentColor"/>`
   ),

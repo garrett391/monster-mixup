@@ -27,6 +27,7 @@ export class Showroom {
     this.script = [];
     this.idle = 3;
     this.pop = 1;
+    this.age = 0;
     this.shift = 0;
     this.turned = 0;
   }
@@ -35,6 +36,12 @@ export class Showroom {
   show(recipe, what) {
     this.want = { recipe: { ...recipe, stars: { ...recipe.stars } }, what };
     if (!this.busy) this.pump();
+  }
+
+  // Waits until this monster stands there and its cloud of dust is gone. False when something else came in between.
+  async ready(recipe) {
+    while (!this.closed && (this.busy || this.want || this.age < 0.9)) await new Promise((ok) => setTimeout(ok, 50));
+    return !this.closed && this.key === this.maker.key(recipe);
   }
 
   async pump() {
@@ -75,6 +82,7 @@ export class Showroom {
     this.f.meter = 100;
     this.full = data.scale;
     this.pop = had ? 0 : 1;
+    this.age = 0;
     if (had) {
       const fx = this.stage.fx;
       for (const y of [0.4, 1.3, 2.2]) fx.puff(0, y, 0.7, 5, 0.55, '#efe2ff', 0.65);
@@ -182,6 +190,7 @@ export class Showroom {
       return;
     }
     this.t = (this.t ?? 0) + dt;
+    this.age += dt;
     const inp = { ...NOTHING };
     for (const s of this.script)
       if (!s.done && this.t >= s.t) {

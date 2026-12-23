@@ -25,7 +25,9 @@ game with that monster on screen, to fight or to keep. There is room for 40 favo
 - The whole monster is in the link: its name, stars and parts. Nothing is kept online, and nobody needs an account.
 - Old links keep working as long as the short names of the parts in `src/fight/catalog.js` stay the same. A new kind of
   part goes at the end of `LINE` in `src/net/gift.js`.
-- Favorites belong to one browser. On an iPhone, a game opened from a home screen icon has its own.
+- Favorites belong to one browser. On an iPhone, a game opened from a home screen icon has its own, and links open in the
+  browser instead. So there, and only there, the list of monsters has an empty place called **Paste a link**: copy the
+  link out of the message, tap it, and the monster is on the shelf.
 
 ## On a home screen, and in a chat
 

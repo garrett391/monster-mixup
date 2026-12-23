@@ -521,6 +521,29 @@ svg {
 .card[aria-pressed='true'] .pic {
   background-color: #7a4fd0;
 }
+/* an empty place on the shelf, for a monster out of a link */
+.slot {
+  display: block;
+  width: 100%;
+  border-radius: calc(var(--u) * 16);
+  color: #a88be0;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--line);
+}
+.slot .pic {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 27%;
+}
+.slot span:last-child {
+  display: block;
+  min-height: calc(var(--u) * 35);
+  padding: 0 calc(var(--u) * 3);
+  font-size: calc(var(--u) * 12.5);
+  line-height: 1;
+}
+.slot:active {
+  transform: translateY(calc(var(--u) * 3));
+}
 /* what you can do with a favorite, once it is picked */
 .corner {
   display: none;

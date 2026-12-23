@@ -130,6 +130,12 @@ const builder = new Builder($('#build'), {
   onready: (r) => ready(r),
   onarena: (k) => stage.setTime(k, seed),
   onfull: () => full(),
+  onnothing: () =>
+    card(
+      el('h2', { text: 'NO MONSTER THERE' }),
+      el('p', { text: 'Hold your finger on the link your friend sent, tap Copy, then paste it here.' }),
+      el('div', { class: 'acts' }, big('OK', uncard))
+    ),
 });
 // A photograph of the monster on show: small and square for the shelf, or the whole picture for the versus screen.
 function snap(square, wide = 720) {
