@@ -67,6 +67,9 @@ const lit = () => B.$$eval('.card[aria-pressed="true"]', (all) => all.map((c) =>
 const title = () => B.evaluate(() => document.querySelector('#sheet.on h2')?.textContent ?? '');
 check('one button from the icon', (await cells()).filter((c) => c === 'slot').length === 1);
 
+const sizes = await B.$$eval('.grid .cell > :first-child', (all) => all.map((c) => Math.round(c.getBoundingClientRect().height)));
+check('the button is the size of a card', new Set(sizes).size === 1, sizes.join());
+
 await B.click('.slot');
 await B.waitForTimeout(300);
 check('tapping the bubble away changes nothing', (await title()) === '' && (await shelf()).length === 0);

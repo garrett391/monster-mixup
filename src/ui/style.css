@@ -521,23 +521,35 @@ svg {
 .card[aria-pressed='true'] .pic {
   background-color: #7a4fd0;
 }
-/* an empty place on the shelf, for a monster out of a link */
+/* a card like the others, for a monster out of a link */
 .slot {
   display: block;
   width: 100%;
   border-radius: calc(var(--u) * 16);
-  color: #a88be0;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--line);
+  background: var(--raised);
+  color: #cdb8f5;
+  overflow: hidden;
+  box-shadow: 0 calc(var(--u) * 4) 0 var(--ink);
 }
+/* the drawing hangs inside the square, so it can never stretch the card */
 .slot .pic {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
-  padding: 27%;
+  padding: 0;
+  background-color: #4b3384;
+}
+.slot .pic svg {
+  position: absolute;
+  inset: 29%;
+  width: 42%;
+  height: 42%;
 }
 .slot span:last-child {
-  display: block;
+  display: grid;
+  place-items: center;
   min-height: calc(var(--u) * 35);
-  padding: 0 calc(var(--u) * 3);
+  padding: calc(var(--u) * 4) calc(var(--u) * 3);
   font-size: calc(var(--u) * 12.5);
   line-height: 1;
 }
